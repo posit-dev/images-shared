@@ -21,15 +21,15 @@ class TestTagPattern:
 
     def test_render_tag_pattern_single(self):
         tag_pattern = TagPattern(patterns=["{{ Version }}-{{ OS }}-{{ Variant }}"], only=[TagPatternFilter.ALL])
-        rendered_tags = tag_pattern.render(Version="1.0", OS="ubuntu-22.04", Variant="min")
-        assert rendered_tags == ["1.0-ubuntu-22.04-min"]
+        rendered_tags = tag_pattern.render(Version="1.0", OS="ubuntu-24.04", Variant="min")
+        assert rendered_tags == ["1.0-ubuntu-24.04-min"]
 
     def test_render_tag_pattern_multiple(self):
         tag_pattern = TagPattern(
             patterns=["{{ Version }}-{{ OS }}-{{ Variant }}", "{{ Variant }}"], only=[TagPatternFilter.ALL]
         )
-        rendered_tags = tag_pattern.render(Version="1.0", OS="ubuntu-22.04", Variant="min")
-        assert rendered_tags == ["1.0-ubuntu-22.04-min", "min"]
+        rendered_tags = tag_pattern.render(Version="1.0", OS="ubuntu-24.04", Variant="min")
+        assert rendered_tags == ["1.0-ubuntu-24.04-min", "min"]
 
     def test_hash_tag_pattern(self):
         tag_pattern1 = TagPattern(patterns=["{{ Version }}-{{ OS }}-{{ Variant }}"], only=[TagPatternFilter.ALL])
@@ -42,7 +42,7 @@ def test_default_tag_patterns():
     """Test that the default tag patterns are created correctly."""
     patterns = default_tag_patterns()
     version = "1.0"
-    os = "ubuntu-22.04"
+    os = "ubuntu-24.04"
     variant = "min"
     expected_tags = [
         f"{version}-{os}-{variant}",
@@ -128,7 +128,7 @@ def test_default_matrix_tag_patterns_no_tag_collisions():
         if TagPatternFilter.LATEST not in p.only and TagPatternFilter.LATEST_PATCH not in p.only
     ]
     versions = ["R4.3.3-python3.11.15", "R4.3.3-python3.12.13", "R4.3.3-python3.13.12"]
-    os_values = ["ubuntu2404", "ubuntu2204"]
+    os_values = ["ubuntu2404", "ubuntu2604"]
 
     for os in os_values:
         tags_by_version = {}

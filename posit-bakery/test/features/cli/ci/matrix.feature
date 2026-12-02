@@ -61,7 +61,7 @@ Feature: matrix
         Given I call bakery ci matrix
         * in a temp changeset context
         * with changed files in changed-files.txt:
-            | app/1.0.0/Containerfile.ubuntu2204.std |
+            | app/1.0.0/Containerfile.ubuntu2404.std |
         When I execute the command
         Then The command succeeds
         * the matrix matches testdata ci/matrix/changeset/version_only.json

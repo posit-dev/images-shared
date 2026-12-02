@@ -63,11 +63,11 @@ def mock_build_config(mock_run_build, mock_bake_plan):
 def _fake_target(
     platforms=("linux/amd64",),
     tags=("a", "b"),
-    uid="fake-image-1.0.0-standard-ubuntu-22.04",
+    uid="fake-image-1.0.0-standard-ubuntu-24.04",
     image_name="fake-image",
     version="1.0.0",
     variant="Standard",
-    os="Ubuntu 22.04",
+    os="Ubuntu 24.04",
 ):
     """A minimal stand-in for ImageTarget exposing only what BuildSummary reads."""
     return SimpleNamespace(
@@ -278,13 +278,13 @@ class TestBuildSummaryFlag:
         test_summary.py; this pins the wiring between the two."""
         instance = mock_build_config.from_context.return_value
         instance.targets = [_fake_target()]
-        mock_run_build.return_value = BuildResult(succeeded_uids={"fake-image-1.0.0-standard-ubuntu-22.04"})
+        mock_run_build.return_value = BuildResult(succeeded_uids={"fake-image-1.0.0-standard-ubuntu-24.04"})
         with patch("posit_bakery.image.summary.BuildSummary.measure_sizes") as measure_sizes:
             result = runner.invoke(
                 app, ["build", "--summary", "--context", BASIC_CONTEXT], catch_exceptions=False, env=_ENV
             )
         assert result.exit_code == 0
-        assert measure_sizes.call_args.kwargs["succeeded_uids"] == {"fake-image-1.0.0-standard-ubuntu-22.04"}
+        assert measure_sizes.call_args.kwargs["succeeded_uids"] == {"fake-image-1.0.0-standard-ubuntu-24.04"}
 
     def test_summary_is_still_emitted_when_the_build_fails(self, mock_build_config, mock_run_build):
         """A partially failed build is exactly when the report is most useful, so the

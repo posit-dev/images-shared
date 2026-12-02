@@ -26,19 +26,19 @@ def _write_config(tmp_path):
                   - name: "1.0.0"
                     latest: true
                     os:
-                      - name: Ubuntu 22.04
+                      - name: Ubuntu 24.04
                         primary: true
                   - name: "2.0.0"
                     os:
-                      - name: Ubuntu 22.04
+                      - name: Ubuntu 24.04
                         primary: true
                   - name: "3.0.0"
                     os:
-                      - name: Ubuntu 22.04
+                      - name: Ubuntu 24.04
                         primary: true
                   - name: "4.0.0"
                     os:
-                      - name: Ubuntu 22.04
+                      - name: Ubuntu 24.04
                         primary: true
             """)
     )

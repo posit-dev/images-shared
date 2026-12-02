@@ -1,5 +1,5 @@
 {
-  "test-multi-1-0-0-minimal-ubuntu-22-04": {
+  "test-multi-1-0-0-minimal-ubuntu-26-04": {
     "buildx.build.provenance": {
       "builder": {
         "id": ""
@@ -7,7 +7,7 @@
       "buildType": "https://mobyproject.org/buildkit@v1",
       "materials": [
         {
-          "uri": "pkg:docker/ubuntu@22.04?platform=linux%2Famd64",
+          "uri": "pkg:docker/ubuntu@26.04?platform=linux%2Famd64",
           "digest": {
             "sha256": "104ae83764a5119017b8e8d6218fa0832b09df65aae7d5a6de29a85d813da2fb"
           }
@@ -15,14 +15,14 @@
       ],
       "invocation": {
         "configSource": {
-          "entryPoint": "Containerfile.ubuntu2204.min"
+          "entryPoint": "Containerfile.ubuntu2604.min"
         },
         "parameters": {
           "frontend": "dockerfile.v0",
           "args": {
             "label:co.posit.image.maintainer": "Posit Docker Team <docker@posit.co>",
             "label:co.posit.image.name": "Test Multi",
-            "label:co.posit.image.os": "Ubuntu 22.04",
+            "label:co.posit.image.os": "Ubuntu 26.04",
             "label:co.posit.image.revision": "d005f1e9a45e45890b3809f286e82c87370f96c0",
             "label:co.posit.image.variant": "Minimal",
             "label:co.posit.image.version": "1.0.0",
@@ -129,7 +129,7 @@
     "containerimage.digest": "sha256:22adb0b3d07e78916da03c81b899d5ded4aaff8098d40a9b8cb071c8c0f3a4a2",
     "image.name": "cripittwood.azurecr.io/posit/test-multi/tmp:latest"
   },
-  "test-multi-1-0-0-standard-ubuntu-22-04": {
+  "test-multi-1-0-0-standard-ubuntu-26-04": {
     "buildx.build.provenance": {
       "builder": {
         "id": ""
@@ -137,7 +137,7 @@
       "buildType": "https://mobyproject.org/buildkit@v1",
       "materials": [
         {
-          "uri": "pkg:docker/ubuntu@22.04?platform=linux%2Famd64",
+          "uri": "pkg:docker/ubuntu@26.04?platform=linux%2Famd64",
           "digest": {
             "sha256": "104ae83764a5119017b8e8d6218fa0832b09df65aae7d5a6de29a85d813da2fb"
           }
@@ -145,14 +145,14 @@
       ],
       "invocation": {
         "configSource": {
-          "entryPoint": "Containerfile.ubuntu2204.std"
+          "entryPoint": "Containerfile.ubuntu2604.std"
         },
         "parameters": {
           "frontend": "dockerfile.v0",
           "args": {
             "label:co.posit.image.maintainer": "Posit Docker Team <docker@posit.co>",
             "label:co.posit.image.name": "Test Multi",
-            "label:co.posit.image.os": "Ubuntu 22.04",
+            "label:co.posit.image.os": "Ubuntu 26.04",
             "label:co.posit.image.revision": "d005f1e9a45e45890b3809f286e82c87370f96c0",
             "label:co.posit.image.variant": "Standard",
             "label:co.posit.image.version": "1.0.0",

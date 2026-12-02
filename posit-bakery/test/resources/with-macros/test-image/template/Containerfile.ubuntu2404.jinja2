@@ -13,8 +13,8 @@ Bakery handles bootstrapping the files into template rendering.
 
 {% endif -%}
 
-FROM docker.io/library/ubuntu:22.04
-LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:22.04"
+FROM docker.io/library/ubuntu:24.04
+LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:24.04"
 
 ### ARG declarations ###
 ARG DEBIAN_FRONTEND=noninteractive
@@ -25,13 +25,13 @@ ARG TARGETARCH=${BUILDARCH}
 ### Install Apt Packages ###
 {{ apt.run_setup(open_repo=True) }}
 
-COPY {{ Path.Version }}/deps/ubuntu2204_packages.txt /tmp/ubuntu2204_packages.txt
-{{ apt.run_install(files = '/tmp/ubuntu2204_packages.txt') }}
+COPY {{ Path.Version }}/deps/ubuntu2404_packages.txt /tmp/ubuntu2404_packages.txt
+{{ apt.run_install(files = '/tmp/ubuntu2404_packages.txt') }}
 
 {%- if Image.Variant != "Minimal" %}
 
-COPY {{ Path.Version }}/deps/ubuntu2204_optional_packages.txt /tmp/ubuntu2204_optional_packages.txt
-{{ apt.run_install(files = '/tmp/ubuntu2204_optional_packages.txt') }}
+COPY {{ Path.Version }}/deps/ubuntu2404_optional_packages.txt /tmp/ubuntu2404_optional_packages.txt
+{{ apt.run_install(files = '/tmp/ubuntu2404_optional_packages.txt') }}
 
 # Install Python from previous stage
 {{ python.copy_from_build_stage() }}

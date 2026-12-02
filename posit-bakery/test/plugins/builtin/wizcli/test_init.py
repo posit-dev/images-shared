@@ -179,7 +179,7 @@ class TestWizcliScanMetadataFile:
 
     def test_scans_only_targets_in_metadata_file(self, tmp_path):
         metadata = json.loads(Path(BASIC_METADATA).read_text())
-        uid = "test-image-1-0-0-standard-ubuntu-22-04"
+        uid = "test-image-1-0-0-standard-ubuntu-24-04"
         partial = tmp_path / "partial.json"
         partial.write_text(json.dumps({uid: metadata[uid]}))
 
@@ -279,7 +279,7 @@ class TestWizcliTag:
 
     def test_tags_only_targets_in_metadata_file(self, tmp_path):
         metadata = json.loads(Path(BASIC_METADATA).read_text())
-        uid = "test-image-1-0-0-standard-ubuntu-22-04"
+        uid = "test-image-1-0-0-standard-ubuntu-24-04"
         partial = tmp_path / "partial.json"
         partial.write_text(json.dumps({uid: metadata[uid]}))
 

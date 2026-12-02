@@ -78,7 +78,7 @@ def test_meta_files_are_ignored(changeset_config):
 
 
 def test_version_dir_change_selects_that_version(changeset_config):
-    sel = classify_changes(changeset_config, ["app/2.0.0/Containerfile.ubuntu2204.std"])
+    sel = classify_changes(changeset_config, ["app/2.0.0/Containerfile.ubuntu2404.std"])
     assert sel.full is False
     assert set(sel.images.keys()) == {"app"}
     cs = sel.images["app"]
@@ -88,7 +88,7 @@ def test_version_dir_change_selects_that_version(changeset_config):
 
 
 def test_template_change_selects_dev_versions(changeset_config):
-    sel = classify_changes(changeset_config, ["app/template/Containerfile.ubuntu2204.jinja2"])
+    sel = classify_changes(changeset_config, ["app/template/Containerfile.ubuntu2404.jinja2"])
     assert set(sel.images.keys()) == {"app"}
     cs = sel.images["app"]
     assert cs.include_dev is True
@@ -659,7 +659,7 @@ class TestClassifyChangesBakeryYamlIntegration:
 
         selection = classify_changes(
             changeset_config,
-            ["app/2.0.0/Containerfile.ubuntu2204.std", "bakery.yaml"],
+            ["app/2.0.0/Containerfile.ubuntu2404.std", "bakery.yaml"],
             bakery_yaml_selection=bakery_yaml_selection,
         )
 

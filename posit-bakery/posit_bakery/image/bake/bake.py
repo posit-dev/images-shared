@@ -34,7 +34,7 @@ class BakeTarget(BaseModel):
             default=None,
             exclude=True,
             description="Operating system of the image.",
-            examples=["Ubuntu 22.04", "Rocky 11"],
+            examples=["Ubuntu 24.04", "Rocky 11"],
         ),
     ]
 

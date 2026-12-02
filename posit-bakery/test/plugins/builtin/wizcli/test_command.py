@@ -174,7 +174,7 @@ class TestWizCLICommand:
             # Literal rather than re-derived from tag_template_values: computing the
             # expectation with the same expression as scan_name would agree with the
             # implementation even if both were wrong.
-            assert cmd.scan_name == "test-image:1.0.0-ubuntu-22.04-std-amd64"
+            assert cmd.scan_name == "test-image:1.0.0-ubuntu-24.04-std-amd64"
             assert "--name" in cmd.command
             assert cmd.scan_name in cmd.command
 
@@ -257,7 +257,7 @@ class TestWizCLICommand:
             "version=1.0.0",
             "channel=release",
             "platform=amd64",
-            "base-os=ubuntu-22.04",
+            "base-os=ubuntu-24.04",
             "variant=std",
         ]
 

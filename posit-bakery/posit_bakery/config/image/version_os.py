@@ -22,7 +22,7 @@ class ImageVersionOS(BakeryYAMLModel):
         str,
         Field(
             description="The operating system human readable name and version string.",
-            examples=["Ubuntu 22.04", "Debian 12"],
+            examples=["Ubuntu 24.04", "Debian 12"],
         ),
     ]
     primary: Annotated[
@@ -37,7 +37,7 @@ class ImageVersionOS(BakeryYAMLModel):
         Field(
             description="File extension used in the Containerfile filename in the pattern "
             "Containerfile.<os>.<variant> for this OS. Set to an empty string if no extension is needed.",
-            examples=["ubuntu2204", "debian12"],
+            examples=["ubuntu2404", "debian12"],
         ),
     ]
     tagDisplayName: Annotated[
@@ -45,7 +45,7 @@ class ImageVersionOS(BakeryYAMLModel):
         Field(
             description="The name used in image tags for this OS. This is used to create the tag "
             "in the format <image>:<version>-<os>-<variant>.",
-            examples=["ubuntu-22.04", "debian-12"],
+            examples=["ubuntu-24.04", "debian-12"],
         ),
     ]
     buildOS: Annotated[

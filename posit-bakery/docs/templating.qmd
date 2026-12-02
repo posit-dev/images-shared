@@ -25,8 +25,8 @@ Currently, `Containerfile` templates render as a unique file for each variant an
   - `Image.OS`: A dictionary containing information about the current OS being rendered.
     - `Image.OS.Name`: The name field of the OS, e.g. `ubuntu`, `debian`, `rhel`.
     - `Image.OS.Family`: The generalized family of the OS, e.g. `debian` (includes Ubuntu), `rhel`.
-    - `Image.OS.Version`: The version field of the OS, e.g. `22.04`, `20.04`, `9`, `8`, `8.6`, `7`.
-    - `Image.OS.Codename`: The codename of the OS version if defined, e.g. `jammy`, `noble`, `bookworm`.
+    - `Image.OS.Version`: The version field of the OS, e.g. `26.04`, `24.04`, `9`, `8`, `8.6`, `7`.
+    - `Image.OS.Codename`: The codename of the OS version if defined, e.g. `noble`, `resolute`, `bookworm`.
   - `Image.DownloadURL`: The URL to download a development version artifact for installation. Only defined for development version builds.
   - `Image.IsDevelopmentVersion`: A boolean indicating whether the current version is a development version.
 - `Path`: A dictionary containing paths relative to the root build context.

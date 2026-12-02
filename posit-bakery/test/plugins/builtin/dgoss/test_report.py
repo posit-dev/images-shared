@@ -374,13 +374,13 @@ class TestGossJsonReportCollection:
         """Create a mock ImageTarget."""
         target = MagicMock(spec=ImageTarget)
         target.image_name = "test-image"
-        target.uid = "test-image-1.0.0-ubuntu2204-standard"
+        target.uid = "test-image-1.0.0-ubuntu2404-standard"
         target.image_version = MagicMock()
         target.image_version.name = "1.0.0"
         target.image_variant = MagicMock()
         target.image_variant.name = "Standard"
         target.image_os = MagicMock()
-        target.image_os.name = "ubuntu2204"
+        target.image_os.name = "ubuntu2404"
         return target
 
     @pytest.fixture
@@ -507,16 +507,16 @@ class TestGossJsonReportCollection:
 
         assert "test-image" in aggregated
         assert "1.0.0" in aggregated["test-image"]
-        assert "ubuntu2204" in aggregated["test-image"]["1.0.0"]
-        assert "Standard" in aggregated["test-image"]["1.0.0"]["ubuntu2204"]
+        assert "ubuntu2404" in aggregated["test-image"]["1.0.0"]
+        assert "Standard" in aggregated["test-image"]["1.0.0"]["ubuntu2404"]
 
     def test_aggregate_multiple_targets(self):
         """Test aggregation with multiple targets."""
         collection = GossJsonReportCollection()
 
         for version, os_name, variant in [
-            ("1.0.0", "ubuntu2204", "Standard"),
-            ("1.0.0", "ubuntu2204", "Minimal"),
+            ("1.0.0", "ubuntu2604", "Standard"),
+            ("1.0.0", "ubuntu2604", "Minimal"),
             ("2.0.0", "ubuntu2404", "Standard"),
         ]:
             target = MagicMock(spec=ImageTarget)
@@ -560,13 +560,13 @@ class TestGossJsonReportCollection:
         target.image_version.name = "1.0.0"
         target.image_variant = None
         target.image_os = MagicMock()
-        target.image_os.name = "ubuntu2204"
+        target.image_os.name = "ubuntu2404"
 
         collection.add_report(target, report_with_failures)
         aggregated = collection.aggregate()
 
         # Should have empty string for variant
-        assert "" in aggregated["test-image"]["1.0.0"]["ubuntu2204"]
+        assert "" in aggregated["test-image"]["1.0.0"]["ubuntu2404"]
 
     def test_aggregate_with_none_os(self, report_with_failures):
         """Test aggregation when OS is None."""
@@ -619,7 +619,7 @@ class TestGossJsonReportCollection:
             target.image_variant = MagicMock()
             target.image_variant.name = "Standard"
             target.image_os = MagicMock()
-            target.image_os.name = "ubuntu2204"
+            target.image_os.name = "ubuntu2404"
 
             report = GossJsonReport(
                 summary=GossSummary(

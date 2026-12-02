@@ -37,7 +37,7 @@ def check_version(cli_test_tmpcontext, version, cli_test_image_name, subpath=Non
 
     assert image.get_version(version) is not None
     assert image.get_version(version).latest
-    assert image.get_version(version).os[0].name == "Ubuntu 22.04"
+    assert image.get_version(version).os[0].name == "Ubuntu 24.04"
 
     return version
 
@@ -55,7 +55,7 @@ def check_not_version(cli_test_tmpcontext, version, cli_test_image_name, subpath
 
     assert image.get_version(version) is not None
     assert image.get_version(version).latest
-    assert image.get_version(version).os[0].name == "Ubuntu 22.04"
+    assert image.get_version(version).os[0].name == "Ubuntu 24.04"
 
     return version
 
@@ -66,7 +66,7 @@ def check_rendered_templates(cli_test_tmpcontext, cli_test_image_name, cli_test_
     version_dir = cli_test_tmpcontext / cli_test_image_name / cli_test_version
     if subpath:
         version_dir = cli_test_tmpcontext / cli_test_image_name / Path(subpath)
-    _os = "ubuntu2204"
+    _os = "ubuntu2404"
 
     min = version_dir / f"Containerfile.{_os}.min"
     assert min.is_file()
@@ -82,8 +82,8 @@ def check_rendered_templates(cli_test_tmpcontext, cli_test_image_name, cli_test_
 
     deps = version_dir / "deps"
     assert deps.is_dir()
-    assert (deps / "ubuntu2204_packages.txt").is_file()
-    assert (deps / "ubuntu2204_optional_packages.txt").is_file()
+    assert (deps / "ubuntu2404_packages.txt").is_file()
+    assert (deps / "ubuntu2404_optional_packages.txt").is_file()
 
     test = version_dir / "test"
     assert test.is_dir()

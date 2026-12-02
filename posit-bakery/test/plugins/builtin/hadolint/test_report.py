@@ -69,7 +69,7 @@ class TestHadolintResult:
 class TestHadolintReport:
     def test_create_report(self, sample_results_data):
         report = HadolintReport(
-            containerfile=Path("test-image/1.0.0/Containerfile.ubuntu2204.std"),
+            containerfile=Path("test-image/1.0.0/Containerfile.ubuntu2404.std"),
             results=[HadolintResult.model_validate(r) for r in sample_results_data],
         )
         assert report.total_count == 3
@@ -126,19 +126,19 @@ class TestHadolintReportCollection:
     def mock_target(self):
         target = MagicMock(spec=ImageTarget)
         target.image_name = "test-image"
-        target.uid = "test-image-1.0.0-ubuntu2204-standard"
+        target.uid = "test-image-1.0.0-ubuntu2404-standard"
         target.image_version = MagicMock()
         target.image_version.name = "1.0.0"
         target.image_variant = MagicMock()
         target.image_variant.name = "Standard"
         target.image_os = MagicMock()
-        target.image_os.name = "ubuntu2204"
+        target.image_os.name = "ubuntu2404"
         return target
 
     @pytest.fixture
     def report_with_issues(self, sample_results_data):
         return HadolintReport(
-            containerfile=Path("test-image/1.0.0/Containerfile.ubuntu2204.std"),
+            containerfile=Path("test-image/1.0.0/Containerfile.ubuntu2404.std"),
             results=[HadolintResult.model_validate(r) for r in sample_results_data],
         )
 

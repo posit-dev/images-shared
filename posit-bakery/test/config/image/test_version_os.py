@@ -22,31 +22,31 @@ class TestImageVersionOS:
         Test that the default values for extension and tagDisplayName are set correctly.
         Test that the primary field defaults to False.
         """
-        i = ImageVersionOS(name="Ubuntu 22.04")
+        i = ImageVersionOS(name="Ubuntu 24.04")
 
         assert not i.primary
-        assert i.extension == "ubuntu2204"
-        assert i.tagDisplayName == "ubuntu-22.04"
-        assert i.buildOS == SUPPORTED_OS["ubuntu"]["22"]
+        assert i.extension == "ubuntu2404"
+        assert i.tagDisplayName == "ubuntu-24.04"
+        assert i.buildOS == SUPPORTED_OS["ubuntu"]["24"]
 
     def test_valid(self):
         """Test creating a valid ImageVersionOS object with all fields."""
-        i = ImageVersionOS(name="Ubuntu 22.04", extension="ubuntu", tagDisplayName="jammy", primary=True)
+        i = ImageVersionOS(name="Ubuntu 24.04", extension="ubuntu", tagDisplayName="noble", primary=True)
 
         assert i.primary
         assert i.extension == "ubuntu"
-        assert i.tagDisplayName == "jammy"
-        assert i.buildOS == SUPPORTED_OS["ubuntu"]["22"]
+        assert i.tagDisplayName == "noble"
+        assert i.buildOS == SUPPORTED_OS["ubuntu"]["24"]
 
     def test_extension_validation(self):
         """Test that the extension field only allows alphanumeric characters, underscores, and hyphens."""
         with pytest.raises(ValidationError):
-            ImageVersionOS(name="Ubuntu 22.04", extension="invalid_extension!")
+            ImageVersionOS(name="Ubuntu 24.04", extension="invalid_extension!")
 
     def test_tag_display_name_validation(self):
         """Test that the tagDisplayName field only allows alphanumeric characters, underscores, hyphens, and periods."""
         with pytest.raises(ValidationError):
-            ImageVersionOS(name="Ubuntu 22.04", tagDisplayName="invalid tag name!")
+            ImageVersionOS(name="Ubuntu 24.04", tagDisplayName="invalid tag name!")
 
     @pytest.mark.parametrize(
         "input_url,is_valid",
@@ -97,26 +97,26 @@ class TestImageVersionOS:
     def test_artifactDownloadURL_regex_pattern(self, input_url, is_valid):
         """Test that the artifactDownloadURL field validates URLs correctly."""
         if is_valid:
-            os = ImageVersionOS(name="Ubuntu 22.04", artifactDownloadURL=input_url)
+            os = ImageVersionOS(name="Ubuntu 24.04", artifactDownloadURL=input_url)
             assert os.artifactDownloadURL == input_url
         else:
             with pytest.raises(ValidationError):
-                ImageVersionOS(name="Ubuntu 22.04", artifactDownloadURL=input_url)
+                ImageVersionOS(name="Ubuntu 24.04", artifactDownloadURL=input_url)
 
     def test_hash(self):
         """Test that the hash method returns a unique hash based on the name."""
-        os1 = ImageVersionOS(name="Ubuntu 22.04")
-        os2 = ImageVersionOS(name="Ubuntu 22.04")
-        os3 = ImageVersionOS(name="Ubuntu 24.04")
+        os1 = ImageVersionOS(name="Ubuntu 24.04")
+        os2 = ImageVersionOS(name="Ubuntu 24.04")
+        os3 = ImageVersionOS(name="Ubuntu 26.04")
 
         assert hash(os1) == hash(os2)
         assert hash(os1) != hash(os3)
 
     def test_equality(self):
         """Test that the equality operator compares based on name."""
-        os1 = ImageVersionOS(name="Ubuntu 22.04")
-        os2 = ImageVersionOS(name="Ubuntu 22.04", primary=True)
-        os3 = ImageVersionOS(name="Ubuntu 24.04")
+        os1 = ImageVersionOS(name="Ubuntu 24.04")
+        os2 = ImageVersionOS(name="Ubuntu 24.04", primary=True)
+        os3 = ImageVersionOS(name="Ubuntu 26.04")
 
         assert os1 == os2
         assert os1 != os3

@@ -227,23 +227,23 @@ class TestImageMatrix:
             parent=mock_parent,
             values={"go_version": ["1.24", "1.25"]},
             os=[
-                {"name": "Ubuntu 22.04", "primary": True},
-                {"name": "Ubuntu 22.04"},  # Duplicate
+                {"name": "Ubuntu 24.04", "primary": True},
+                {"name": "Ubuntu 24.04"},  # Duplicate
             ],
         )
         assert len(matrix.os) == 1
-        assert matrix.os[0].name == "Ubuntu 22.04"
+        assert matrix.os[0].name == "Ubuntu 24.04"
         assert "WARNING" in caplog.text
         assert (
-            "Duplicate OS defined in config for image matrix with name pattern 'go_version{{ Values.go_version }}': Ubuntu 22.04"
+            "Duplicate OS defined in config for image matrix with name pattern 'go_version{{ Values.go_version }}': Ubuntu 24.04"
         ) in caplog.text
 
     def test_make_single_os_primary(self, caplog):
         """Test that if only one OS is defined, it is automatically made primary."""
-        matrix = ImageMatrix(values={"go_version": ["1.24", "1.25"]}, os=[{"name": "Ubuntu 22.04"}])
+        matrix = ImageMatrix(values={"go_version": ["1.24", "1.25"]}, os=[{"name": "Ubuntu 24.04"}])
         assert len(matrix.os) == 1
         assert matrix.os[0].primary is True
-        assert matrix.os[0].name == "Ubuntu 22.04"
+        assert matrix.os[0].name == "Ubuntu 24.04"
         assert "WARNING" not in caplog.text
 
     def test_max_one_primary_os(self):
@@ -255,14 +255,14 @@ class TestImageMatrix:
             ImageMatrix(
                 values={"go_version": ["1.24", "1.25"]},
                 os=[
-                    {"name": "Ubuntu 22.04", "primary": True},
+                    {"name": "Ubuntu 26.04", "primary": True},
                     {"name": "Ubuntu 24.04", "primary": True},  # Multiple primary OSes
                 ],
             )
 
     def test_no_primary_os_warning(self, caplog):
         """Test that a warning is logged if no primary OS is defined."""
-        ImageMatrix(values={"go_version": ["1.24", "1.25"]}, os=[{"name": "Ubuntu 22.04"}, {"name": "Ubuntu 24.04"}])
+        ImageMatrix(values={"go_version": ["1.24", "1.25"]}, os=[{"name": "Ubuntu 26.04"}, {"name": "Ubuntu 24.04"}])
         assert "WARNING" in caplog.text
         assert (
             "No OS marked as primary for image matrix with name pattern 'go_version{{ Values.go_version }}'. At least one OS should be marked as primary for "
@@ -379,7 +379,7 @@ class TestImageMatrix:
                 {"host": "registry2.example.com", "namespace": "namespace2"},
             ],
             os=[
-                {"name": "Ubuntu 22.04", "platforms": ["linux/amd64"]},
+                {"name": "Ubuntu 26.04", "platforms": ["linux/amd64"]},
                 {"name": "Ubuntu 24.04", "primary": True, "platforms": ["linux/amd64", "linux/arm64"]},
             ],
             dependencies=[
@@ -885,7 +885,7 @@ class TestImageMatrix:
 
         matrix = ImageMatrix(
             values={"go_version": ["1.24"]},
-            os=[{"name": "Ubuntu 22.04", "primary": True}],
+            os=[{"name": "Ubuntu 24.04", "primary": True}],
             parent=mock_image_parent,
         )
 

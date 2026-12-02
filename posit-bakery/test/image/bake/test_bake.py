@@ -64,7 +64,7 @@ class TestBakeTarget:
         bake_target = BakeTarget.from_image_target(basic_standard_image_target)
         assert bake_target.image_name == "test-image"
         assert bake_target.image_variant == "Standard"
-        assert bake_target.image_os == "Ubuntu 22.04"
+        assert bake_target.image_os == "Ubuntu 24.04"
         assert bake_target.dockerfile == basic_standard_image_target.containerfile
         assert bake_target.labels == basic_standard_image_target.labels
         assert bake_target.tags == basic_standard_image_target.tags.as_strings()

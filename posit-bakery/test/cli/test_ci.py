@@ -329,7 +329,7 @@ class TestChangeAwareFlagIntersection:
         """A release-dir change under --matrix-versions only must skip the non-matrix
         image entirely, instead of building it as if the flag were absent."""
         changed = tmp_path / "changed.txt"
-        changed.write_text("app/1.0.0/Containerfile.ubuntu2204.std\n")
+        changed.write_text("app/1.0.0/Containerfile.ubuntu2404.std\n")
 
         matrix = self._run(resource_path, changed, "--matrix-versions", "only")
 
@@ -351,7 +351,7 @@ class TestChangeAwareFlagIntersection:
         )
 
         changed = tmp_path / "changed.txt"
-        changed.write_text("app/template/Containerfile.ubuntu2204.jinja2\n")
+        changed.write_text("app/template/Containerfile.ubuntu2404.jinja2\n")
 
         matrix = self._run(resource_path, changed, "--dev-versions", "exclude")
 
@@ -386,18 +386,18 @@ class TestBakeryYamlSemanticDiffEndToEnd:
         subpath: "2.0.0"
         latest: true
         os:
-          - name: Ubuntu 22.04
+          - name: Ubuntu 24.04
             primary: true""",
             """      - name: 3.0.0
         subpath: "3.0.0"
         latest: true
         os:
-          - name: Ubuntu 22.04
+          - name: Ubuntu 24.04
             primary: true
       - name: 2.0.0
         subpath: "2.0.0"
         os:
-          - name: Ubuntu 22.04
+          - name: Ubuntu 24.04
             primary: true""",
         )
         bakery_yaml.write_text(content)
@@ -466,18 +466,18 @@ class TestBakeryYamlSemanticDiffEndToEnd:
         subpath: "2.0.0"
         latest: true
         os:
-          - name: Ubuntu 22.04
+          - name: Ubuntu 24.04
             primary: true""",
             """      - name: 3.0.0
         subpath: "3.0.0"
         latest: true
         os:
-          - name: Ubuntu 22.04
+          - name: Ubuntu 24.04
             primary: true
       - name: 2.0.0
         subpath: "2.0.0"
         os:
-          - name: Ubuntu 22.04
+          - name: Ubuntu 24.04
             primary: true""",
         )
         bakery_yaml.write_text(content)
