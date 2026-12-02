@@ -2130,6 +2130,149 @@ class TestPythonMacros:
         rendered = environment_with_macros.from_string(template).render()
         assert rendered == expected
 
+    UV_PYTHON_INSTALL = (
+        "uv python install --no-bin --no-cache --install-dir /opt/python --python-downloads-json-url "
+        "https://raw.githubusercontent.com/astral-sh/uv/refs/heads/main/crates/uv-python-managed/download-metadata.json"
+    )
+
+    @pytest.mark.parametrize(
+        "call,url",
+        [
+            pytest.param("python.run_install_uv()", "https://astral.sh/uv/install.sh", id="latest"),
+            pytest.param('python.run_install_uv("0.10.0")', "https://astral.sh/uv/0.10.0/install.sh", id="pinned"),
+            pytest.param(
+                'python.run_install_uv(python.build_arg("UV_VERSION"))',
+                "https://astral.sh/uv/$UV_VERSION/install.sh",
+                id="build-arg",
+            ),
+        ],
+    )
+    def test_run_install_uv(self, environment_with_macros, call, url):
+        template = '{%- import "python.j2" as python -%}{{ ' + call + " }}"
+        expected = textwrap.dedent(
+            f"""\
+            ADD {url} /tmp/uv-install.sh
+            RUN UV_UNMANAGED_INSTALL=/usr/local/bin sh /tmp/uv-install.sh && \\
+                rm -f /tmp/uv-install.sh"""
+        )
+        assert environment_with_macros.from_string(template).render() == expected
+
+    def test_install_python(self, environment_with_macros):
+        template = '{%- import "python.j2" as python -%}{{ python.install_python("3.12.11") }}'
+        expected = textwrap.dedent(
+            f"""\
+            {self.UV_PYTHON_INSTALL} 3.12.11 && \\
+            mv -T /opt/python/cpython-3.12.11-linux-*/ /opt/python/3.12.11 && \\
+            find /opt/python -maxdepth 1 -name 'cpython-*' -xtype l -delete"""
+        )
+        assert environment_with_macros.from_string(template).render() == expected
+
+    @pytest.mark.parametrize("versions", ['["3.12.11", "3.13.7"]', '"3.12.11, 3.13.7"'])
+    def test_run_install_python(self, environment_with_macros, versions):
+        template = '{%- import "python.j2" as python -%}{{ python.run_install_python(' + versions + ") }}"
+        expected = textwrap.dedent(
+            f"""\
+            RUN {self.UV_PYTHON_INSTALL} 3.12.11 && \\
+                mv -T /opt/python/cpython-3.12.11-linux-*/ /opt/python/3.12.11 && \\
+                find /opt/python -maxdepth 1 -name 'cpython-*' -xtype l -delete
+            RUN {self.UV_PYTHON_INSTALL} 3.13.7 && \\
+                mv -T /opt/python/cpython-3.13.7-linux-*/ /opt/python/3.13.7 && \\
+                find /opt/python -maxdepth 1 -name 'cpython-*' -xtype l -delete"""
+        )
+        assert environment_with_macros.from_string(template).render() == expected
+
+    def test_run_install_python_build_arg(self, environment_with_macros):
+        template = '{%- import "python.j2" as python -%}{{ python.run_install_python(python.build_arg()) }}'
+        rendered = environment_with_macros.from_string(template).render()
+        assert rendered.startswith(f"RUN {self.UV_PYTHON_INSTALL} $PYTHON_VERSION && \\\n")
+        assert "mv -T /opt/python/cpython-$PYTHON_VERSION-linux-*/ /opt/python/$PYTHON_VERSION" in rendered
+
+    @pytest.mark.parametrize(
+        "versions,directory",
+        [
+            pytest.param('["3.12.11", "3.13.7"]', "/opt/python/3.13.7", id="list"),
+            pytest.param("python.build_arg()", "/opt/python/$PYTHON_VERSION", id="build-arg"),
+        ],
+    )
+    def test_run_install_python_link_to_path(self, environment_with_macros, versions, directory):
+        template = (
+            '{%- import "python.j2" as python -%}{{ python.run_install_python(' + versions + ", link_to_path=True) }}"
+        )
+        rendered = environment_with_macros.from_string(template).render()
+        assert rendered.endswith("\n\n" + self._python_link_run(directory))
+
+    def test_uv_pip_install_command(self, environment_with_macros):
+        template = textwrap.dedent(
+            """\
+            {%- import "python.j2" as python -%}
+            {{ python.uv_pip_install_command("3.12.11") }}
+            {{ python.uv_pip_install_command("3.12.11", break_system_packages=False) }}"""
+        )
+        expected = textwrap.dedent(
+            """\
+            uv pip install --no-cache --compile-bytecode --upgrade --python /opt/python/3.12.11/bin/python --break-system-packages
+            uv pip install --no-cache --compile-bytecode --upgrade --python /opt/python/3.12.11/bin/python"""
+        )
+        assert environment_with_macros.from_string(template).render() == expected
+
+    def test_uv_install_packages(self, environment_with_macros):
+        template = textwrap.dedent(
+            """\
+            {%- import "python.j2" as python -%}
+            {{ python.uv_install_packages("3.12.11", packages="numpy,pandas", requirements_files="/tmp/requirements.txt") }}"""
+        )
+        expected = textwrap.dedent(
+            """\
+            uv pip install --no-cache --compile-bytecode --upgrade --python /opt/python/3.12.11/bin/python --break-system-packages \\
+                numpy \\
+                pandas \\
+                -r /tmp/requirements.txt && \\
+            rm -f /tmp/requirements.txt"""
+        )
+        assert environment_with_macros.from_string(template).render() == expected
+
+    def test_run_uv_install_packages_cleans_after_last_version(self, environment_with_macros):
+        template = textwrap.dedent(
+            """\
+            {%- import "python.j2" as python -%}
+            {{ python.run_uv_install_packages(["3.12.11", "3.13.7"], requirements_file="/tmp/requirements.txt") }}"""
+        )
+        expected = textwrap.dedent(
+            """\
+            RUN uv pip install --no-cache --compile-bytecode --upgrade --python /opt/python/3.12.11/bin/python --break-system-packages \\
+                    -r /tmp/requirements.txt
+            RUN uv pip install --no-cache --compile-bytecode --upgrade --python /opt/python/3.13.7/bin/python --break-system-packages \\
+                    -r /tmp/requirements.txt && \\
+                rm -f /tmp/requirements.txt"""
+        )
+        assert environment_with_macros.from_string(template).render() == expected
+
+    def test_run_uv_install_jupyterlab_workbench(self, environment_with_macros):
+        template = textwrap.dedent(
+            """\
+            {%- import "python.j2" as python -%}
+            {{ python.run_uv_install_jupyterlab_workbench(["3.12.11", "3.13.7"], jupyterlab_version_pin="<5", pwb_jupyterlab_version_pin="<2", extra_packages=["ipykernel"], strip_staging=False) }}
+            """
+        )
+        expected = textwrap.dedent(
+            """\
+            RUN uv venv --no-cache --python /opt/python/3.12.11/bin/python /opt/python/jupyter && \\
+                uv pip install --no-cache --compile-bytecode --upgrade --python /opt/python/jupyter/bin/python \\
+                    pip \\
+                    setuptools \\
+                    wheel \\
+                    "jupyterlab<5" \\
+                    notebook \\
+                    "pwb_jupyterlab<2" \\
+                    ipykernel && \\
+                rm -rf /opt/python/jupyter/lib/python*/site-packages/jupyterlab/tests && \\
+                rm -rf /opt/python/jupyter/lib/python*/site-packages/jupyterlab/galata && \\
+                rm -rf /opt/python/jupyter/lib/python*/site-packages/tornado/test && \\
+                ln -s /opt/python/jupyter/bin/jupyter /usr/local/bin/jupyter
+            """
+        )
+        assert environment_with_macros.from_string(template).render() == expected
+
 
 class TestQuartoMacros:
     def test_declare_build_arg_default(self, environment_with_macros):

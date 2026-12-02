@@ -125,6 +125,13 @@ FROM base-image
 {{ python.copy_from_build_stage() }}           {# Copy /opt/python from builder #}
 ```
 
+Alternative — uv installed in the final image (no builder stage; `uv` stays available to users):
+```jinja2
+{{ python.run_install_uv() }}                        {# ADD installer; new uv release busts cache #}
+{{ python.run_install_python(Dependencies.python) }} {# One RUN per version #}
+```
+The in-image path has `uv_`-prefixed package/Jupyter macros (e.g. `run_uv_install_packages`). Keep both paths; downstream repos migrate gradually.
+
 UV installs to `cpython-{version}-linux-{arch}/`; macros normalize paths to `/opt/python/{version}/`.
 
 Template variables available:
