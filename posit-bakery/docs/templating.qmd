@@ -244,7 +244,11 @@ USER app
 
 Configure the layer as root, after creating the runtime user and before switching `USER`. `owner` must match the user and group that run Pebble so it can write its socket and state. The layer path is relative to the build context.
 
-The service layer belongs to your image. For a single foreground service, set `startup: enabled` and use `on-success: shutdown` and `on-failure: shutdown` if you want the container to stop when the service exits. `entrypoint()` starts configured services and streams their logs. Remove the old startup `CMD`: arguments appended to the entrypoint are Pebble arguments, not a replacement application command.
+The service layer belongs to your image. For a single foreground service, set `startup: enabled` and use `on-success: shutdown` and `on-failure: shutdown` if you want the container to stop when the service exits.
+
+If Pebble cannot start the service command, it can stay running. `on-failure: shutdown` only applies after the service process starts and exits with an error.
+
+`entrypoint()` starts configured services and streams their logs. Remove the old startup `CMD`: arguments appended to the entrypoint are Pebble arguments, not a replacement application command.
 
 ### Python Installation and Package Management
 
