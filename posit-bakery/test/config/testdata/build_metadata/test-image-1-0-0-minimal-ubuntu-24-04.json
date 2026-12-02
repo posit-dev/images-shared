@@ -33,7 +33,7 @@
           "label:co.posit.image.variant": "Minimal",
           "label:co.posit.image.version": "1.0.0",
           "label:org.opencontainers.image.authors": "Author 1 <author1@posit.co>, Author 2 <author2@posit.co>",
-          "label:org.opencontainers.image.created": "2025-12-16T09:08:14.324040",
+          "label:org.opencontainers.image.created": "2025-12-16T09:08:14.322040",
           "label:org.opencontainers.image.revision": "e1a47322c0aede9dde3e2aa4f8c5967442183e87",
           "label:org.opencontainers.image.source": "https://github.com/posit-dev/images-shared",
           "label:org.opencontainers.image.title": "Test Image",
