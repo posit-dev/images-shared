@@ -183,7 +183,7 @@ jobs:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
-      packages: write
+      packages: read
     uses: "./.github/workflows/bakery-build-pr.yml"
     with:
       version: ${{ github.head_ref || github.ref_name }}
