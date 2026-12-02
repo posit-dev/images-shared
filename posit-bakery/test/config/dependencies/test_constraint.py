@@ -1,4 +1,5 @@
 import pytest
+from pydantic import ValidationError
 
 
 from posit_bakery.config.dependencies import get_dependency_constraint_class
@@ -12,6 +13,19 @@ pytestmark = [
     pytest.mark.config,
     pytest.mark.dependency,
 ]
+
+
+@pytest.mark.parametrize("dependency_cls", [PositronDependencyConstraint, QuartoDependencyConstraint])
+@pytest.mark.parametrize("bound", ["stable", "oldstable"])
+def test_rolling_max_rejects_prerelease(dependency_cls, bound):
+    with pytest.raises(ValidationError, match="Cannot use 'prerelease: true'"):
+        dependency_cls(prerelease=True, constraint={"max": bound, "count": 1})
+
+
+@pytest.mark.parametrize("count", [None, 2])
+def test_quarto_rolling_max_requires_count_one(count):
+    with pytest.raises(ValidationError, match="Quarto requires 'count: 1'"):
+        QuartoDependencyConstraint(constraint={"max": "oldstable", "count": count})
 
 
 class TestDependencyConstraint:
@@ -61,6 +75,9 @@ class TestDependencyConstraint:
         [
             pytest.param({"latest": True}, False, QuartoDependencyVersions(versions=["1.7.34"]), id="latest_only"),
             pytest.param({"latest": True}, True, QuartoDependencyVersions(versions=["1.8.23"]), id="latest_prerelease"),
+            pytest.param(
+                {"max": "stable", "count": 1}, False, QuartoDependencyVersions(versions=["1.7.34"]), id="stable"
+            ),
             pytest.param(
                 {"max": "1.6", "count": 1}, False, QuartoDependencyVersions(versions=["1.6.43"]), id="max_minor"
             ),

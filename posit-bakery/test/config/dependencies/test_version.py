@@ -190,6 +190,7 @@ class TestVersionConstraint:
             pytest.param(None, True, "3.0.0", None, id="latest_max"),
             pytest.param(5, True, None, "2.0.0", id="latest_max_min"),
             pytest.param(5, None, "3.0.0", "2.0.0", id="count_max_min"),
+            pytest.param(1, None, "oldstable", "3.12", id="count_oldstable_min"),
         ],
     )
     def test_version_constraint_mutually_exclusive(self, count, latest, max, min):
@@ -218,6 +219,17 @@ def test_rolling_max(bound, expected):
 def test_oldstable_requires_previous_minor():
     with pytest.raises(ValueError, match="at least two released minor versions"):
         VersionConstraint(max="oldstable").resolve_versions([DependencyVersion("3.14.1")])
+
+
+def test_stable_requires_released_version():
+    with pytest.raises(ValueError, match="at least one released version"):
+        VersionConstraint(max="stable").resolve_versions([DependencyVersion("3.16.0rc1")])
+
+
+def test_oldstable_reports_min_above_resolved_max():
+    versions = list(map(DependencyVersion, ["3.15.0", "3.14.2"]))
+    with pytest.raises(ValueError, match=r"min: 3\.15 exceeds max: oldstable \(resolved to 3\.14\.2\)"):
+        VersionConstraint(max="oldstable", min="3.15").resolve_versions(versions)
 
 
 class TestDepencencyConstraintResolution:

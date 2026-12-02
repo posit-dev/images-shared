@@ -10,7 +10,7 @@ from posit_bakery.config.shared import BakeryYAMLModel
 from posit_bakery.util import cached_session
 from .const import QUARTO_DOWNLOAD_URL, QUARTO_PREVIOUS_VERSIONS_URL, QUARTO_PRERELEASE_URL, SupportedDependencies
 from .dependency import DependencyConstraint, DependencyVersions
-from .version import DependencyVersion
+from .version import DependencyVersion, VersionConstraint
 
 
 class QuartoDependency(BakeryYAMLModel, abc.ABC):
@@ -101,3 +101,10 @@ class QuartoDependencyConstraint(DependencyConstraint, QuartoDependency):
     model_config = ConfigDict(extra="forbid", use_enum_values=True)
 
     VERSIONS_CLASS: ClassVar[type[DependencyVersions]] = QuartoDependencyVersions
+
+    @field_validator("constraint")
+    @classmethod
+    def validate_rolling_max_count(cls, constraint: VersionConstraint) -> VersionConstraint:
+        if constraint.has_rolling_max and constraint.count != 1:
+            raise ValueError("Quarto requires 'count: 1' with 'max: stable' or 'max: oldstable'.")
+        return constraint
