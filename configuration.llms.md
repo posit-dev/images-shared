@@ -346,7 +346,7 @@ At the image level, these are specified through a VersionConstraint.
 
 > **NOTE:**
 >
-> The `quarto` and `positron` dependency types support an additional `prerelease` field (default: `false`). When `true`, prerelease versions are included in the version calculation.
+> The `quarto` and `positron` dependency types support an additional `prerelease` field (default: `false`). When `true`, prerelease versions are included in the version calculation. Do not set `prerelease: true` with `max: stable` or `max: oldstable`.
 
 Each Dependency defines the dependency type, as well as the versions of the dependency that will be installed. The versions can be defined explicitly as an array of strings, or in terms of a version constraint.
 
@@ -356,7 +356,7 @@ Each Dependency defines the dependency type, as well as the versions of the depe
 
 At least one of `latest` or `max` must be specified.
 
-If `latest` is `true` and no other fields are set, `count` defaults to `1`.
+If `latest` is `true` and no other fields are set, `count` defaults to `1`. Do not set both `count` and `min` with `max`. Quarto requires `count: 1` with `max: stable` or `max: oldstable`.
 
 #### Example Dependency Version Constraint
 

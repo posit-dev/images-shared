@@ -1353,7 +1353,7 @@ Note
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>The <code>quarto</code> and <code>positron</code> dependency types support an additional <code>prerelease</code> field (default: <code>false</code>). When <code>true</code>, prerelease versions are included in the version calculation.</p>
+<p>The <code>quarto</code> and <code>positron</code> dependency types support an additional <code>prerelease</code> field (default: <code>false</code>). When <code>true</code>, prerelease versions are included in the version calculation. Do not set <code>prerelease: true</code> with <code>max: stable</code> or <code>max: oldstable</code>.</p>
 </div>
 </div>
 <p>Each Dependency defines the dependency type, as well as the versions of the dependency that will be installed. The versions can be defined explicitly as an array of strings, or in terms of a version constraint.</p>
@@ -1389,9 +1389,9 @@ Note
 </tr>
 <tr class="odd">
 <td><code>max</code><br><em>string</em></td>
-<td>Maximum version to include.</td>
+<td>Inclusive upper bound. <code>stable</code> tracks the newest released minor; <code>oldstable</code> tracks the preceding released minor (requires at least two). Use <code>count: 1</code> to select only its latest patch.</td>
 <td></td>
-<td><code>3.13.7</code>, <code>3.11</code>, <code>3</code></td>
+<td><code>3.13.7</code>, <code>3.11</code>, <code>3</code>, <code>stable</code>, <code>oldstable</code></td>
 </tr>
 <tr class="even">
 <td><code>min</code><br><em>string</em></td>
@@ -1402,7 +1402,7 @@ Note
 </tbody>
 </table>
 <p>At least one of <code>latest</code> or <code>max</code> must be specified.</p>
-<p>If <code>latest</code> is <code>true</code> and no other fields are set, <code>count</code> defaults to <code>1</code>.</p>
+<p>If <code>latest</code> is <code>true</code> and no other fields are set, <code>count</code> defaults to <code>1</code>. Do not set both <code>count</code> and <code>min</code> with <code>max</code>. Quarto requires <code>count: 1</code> with <code>max: stable</code> or <code>max: oldstable</code>.</p>
 </section>
 <section id="example-dependency-version-constraint" class="level4">
 <h4 class="anchored" data-anchor-id="example-dependency-version-constraint">Example Dependency Version Constraint</h4>
