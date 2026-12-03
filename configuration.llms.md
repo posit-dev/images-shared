@@ -68,9 +68,9 @@ images:
           primary: true
           extension: ubuntu2404
           tagDisplayName: ubuntu24.04
-        - name: Ubuntu 22.04
-          extension: ubuntu2204
-          tagDisplayName: ubuntu22.04
+        - name: Ubuntu 26.04
+          extension: ubuntu2604
+          tagDisplayName: ubuntu26.04
       - name: "2024.12.1+563.pro2"
         subpath: "2024.12"
         dependencies:
@@ -79,10 +79,10 @@ images:
           - dependency: R
             version: "4.4.2"
         os:
-        - name: Ubuntu 22.04
+        - name: Ubuntu 24.04
           primary: true
-          extension: ubuntu2204
-          tagDisplayName: ubuntu22.04
+          extension: ubuntu2404
+          tagDisplayName: ubuntu24.04
   - name: workbench-session
     subpath: session
     displayName: Posit Workbench Session
@@ -97,16 +97,16 @@ images:
           primary: true
           extension: ubuntu2404
           tagDisplayName: ubuntu24.04
-        - name: Ubuntu 22.04
-          extension: ubuntu2204
-          tagDisplayName: ubuntu22.04
+        - name: Ubuntu 26.04
+          extension: ubuntu2604
+          tagDisplayName: ubuntu26.04
       - name: "2024.12.1+563.pro2"
         subpath: "2024.12"
         os:
-        - name: Ubuntu 22.04
+        - name: Ubuntu 24.04
           primary: true
-          extension: ubuntu2204
-          tagDisplayName: ubuntu22.04
+          extension: ubuntu2404
+          tagDisplayName: ubuntu24.04
 ```
 
 ## Metadata Types
@@ -191,9 +191,9 @@ images:
             primary: true
             extension: ubuntu2404
             tagDisplayName: ubuntu24.04
-          - name: Ubuntu 22.04
-            extension: ubuntu2204
-            tagDisplayName: ubuntu22.04
+          - name: Ubuntu 26.04
+            extension: ubuntu2604
+            tagDisplayName: ubuntu26.04
       - name: "2024.12.1+563.pro2"
         subpath: "2024.12"
         dependencies:
@@ -202,9 +202,9 @@ images:
           - dependency: R
             version: "4.4.2"
         os:
-          - name: Ubuntu 22.04
-            extension: ubuntu2204
-            tagDisplayName: ubuntu22.04
+          - name: Ubuntu 24.04
+            extension: ubuntu2404
+            tagDisplayName: ubuntu24.04
 ```
 
 ### ImageDevelopmentVersion
@@ -240,7 +240,7 @@ devVersions:
         platforms:
           - linux/amd64
           - linux/arm64
-      - name: Ubuntu 22.04
+      - name: Ubuntu 26.04
 ```
 
 #### `sourceType: dependency` — Dependency Prerelease
@@ -399,7 +399,7 @@ versions:
       - dependency: R
         version: "4.4.3"
     os:
-      - name: Ubuntu 22.04
+      - name: Ubuntu 24.04
     values:
       go_version: "1.25.2"
 ```
@@ -414,10 +414,10 @@ An ImageVersionOS represents an operating system supported by an image version.
 
 ``` yaml
 os:
-  - name: Ubuntu 22.04
+  - name: Ubuntu 24.04
     primary: true
-    extension: ubuntu2204
-    tagDisplayName: ubuntu22.04
+    extension: ubuntu2404
+    tagDisplayName: ubuntu-24.04
 ```
 
 ### DependencyVersions
