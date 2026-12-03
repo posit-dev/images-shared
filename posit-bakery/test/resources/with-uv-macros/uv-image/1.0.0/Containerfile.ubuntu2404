@@ -22,7 +22,7 @@ ENV LANGUAGE=en_US:en
 ENV LC_ALL=en_US.UTF-8
 
 ### Install uv and Python in the final image ###
-ADD https://astral.sh/uv/0.10.0/install.sh /tmp/uv-install.sh
+ADD https://astral.sh/uv/0.13.12/install.sh /tmp/uv-install.sh
 RUN UV_UNMANAGED_INSTALL=/usr/local/bin sh /tmp/uv-install.sh && \
     rm -f /tmp/uv-install.sh
 RUN uv python install --no-bin --no-cache --install-dir /opt/python --python-downloads-json-url https://raw.githubusercontent.com/astral-sh/uv/refs/heads/main/crates/uv-python-managed/download-metadata.json 3.13.7 && \

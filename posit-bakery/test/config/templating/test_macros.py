@@ -2139,7 +2139,7 @@ class TestPythonMacros:
         "call,url",
         [
             pytest.param("python.run_install_uv()", "https://astral.sh/uv/install.sh", id="latest"),
-            pytest.param('python.run_install_uv("0.10.0")', "https://astral.sh/uv/0.10.0/install.sh", id="pinned"),
+            pytest.param('python.run_install_uv("0.13.12")', "https://astral.sh/uv/0.13.12/install.sh", id="pinned"),
             pytest.param(
                 'python.run_install_uv(python.build_arg("UV_VERSION"))',
                 "https://astral.sh/uv/$UV_VERSION/install.sh",

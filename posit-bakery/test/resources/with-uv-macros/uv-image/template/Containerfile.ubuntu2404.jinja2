@@ -8,7 +8,7 @@ ARG DEBIAN_FRONTEND=noninteractive
 {{ apt.run_setup() }}
 
 ### Install uv and Python in the final image ###
-{{ python.run_install_uv("0.10.0") }}
+{{ python.run_install_uv("0.13.12") }}
 {{ python.run_install_python(Dependencies.python, link_to_path=True) }}
 
 COPY {{ Path.Version }}/deps/requirements.txt /tmp/requirements.txt
