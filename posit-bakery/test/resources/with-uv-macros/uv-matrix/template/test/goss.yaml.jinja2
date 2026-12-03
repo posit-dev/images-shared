@@ -2,6 +2,7 @@
 {%- import "python.j2" as python -%}
 {%- set python_version = goss.build_arg_env_var("PYTHON_VERSION") -%}
 
+# yamllint disable rule:line-length
 file:
   /usr/local/bin/uv:
     exists: true

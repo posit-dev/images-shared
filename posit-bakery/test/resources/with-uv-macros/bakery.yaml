@@ -10,7 +10,7 @@ registries:
     namespace: "posit-dev"
 
 images:
-  # Installs uv (pinned) and multiple Python versions in the final image from Dependencies.python
+  # Pinned uv, multiple Python versions from Dependencies.python
   - name: "uv-image"
     dependencyConstraints:
       - dependency: python
@@ -27,7 +27,7 @@ images:
             versions:
               - 3.13.7
               - 3.12.11
-  # Installs uv (latest) and a single Python version passed as the PYTHON_VERSION build arg
+  # Latest uv, one Python version from the PYTHON_VERSION build arg
   - name: "uv-matrix"
     matrix:
       dependencyConstraints:

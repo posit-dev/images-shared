@@ -3,6 +3,7 @@
 {%- set newest = python.get_version_directory(Dependencies.python | maxVersion) -%}
 {%- set bins = ["python", "python3", "pip", "pip3"] -%}
 
+# yamllint disable rule:line-length
 file:
   /usr/local/bin/uv:
     exists: true
