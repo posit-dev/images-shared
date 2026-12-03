@@ -1,0 +1,14 @@
+{%- import "apt.j2" as apt -%}
+{%- import "python.j2" as python -%}
+FROM docker.io/library/ubuntu:24.04
+LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:24.04"
+
+ARG DEBIAN_FRONTEND=noninteractive
+{{ python.declare_build_arg() }}
+
+{{ apt.run_setup() }}
+
+### Install uv and Python in the final image ###
+{{ python.run_install_uv() }}
+{{ python.run_install_python(python.build_arg()) }}
+{{ python.run_uv_install_packages(python.build_arg(), packages=["six"]) }}

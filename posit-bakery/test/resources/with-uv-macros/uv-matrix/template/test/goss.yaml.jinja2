@@ -1,0 +1,26 @@
+{%- import "goss.j2" as goss -%}
+{%- import "python.j2" as python -%}
+{%- set python_version = goss.build_arg_env_var("PYTHON_VERSION") -%}
+
+file:
+  /usr/local/bin/uv:
+    exists: true
+  {{ python.get_version_directory(python_version) }}:
+    exists: true
+    filetype: directory
+
+command:
+  uv-version:
+    exec: uv --version
+    exit-status: 0
+  python-version:
+    exec: {{ python.get_version_directory(python_version) }}/bin/python --version
+    exit-status: 0
+    stdout:
+      - "Python {{ python_version }}"
+  python-uv-packages:
+    exec: {{ python.get_version_directory(python_version) }}/bin/python -c "import six"
+    exit-status: 0
+  no-dangling-python-links:
+    exec: test -z "$(find /opt/python -maxdepth 1 -xtype l)"
+    exit-status: 0

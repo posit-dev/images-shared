@@ -1,0 +1,16 @@
+{%- import "apt.j2" as apt -%}
+{%- import "python.j2" as python -%}
+FROM docker.io/library/ubuntu:24.04
+LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:24.04"
+
+ARG DEBIAN_FRONTEND=noninteractive
+
+{{ apt.run_setup() }}
+
+### Install uv and Python in the final image ###
+{{ python.run_install_uv("0.10.0") }}
+{{ python.run_install_python(Dependencies.python, link_to_path=True) }}
+
+COPY {{ Path.Version }}/deps/requirements.txt /tmp/requirements.txt
+{{ python.run_uv_install_packages(Dependencies.python, requirements_file="/tmp/requirements.txt") }}
+{{ python.run_uv_install_jupyterlab_workbench(Dependencies.python | maxVersion, jupyterlab_version_pin="<5", pwb_jupyterlab_version_pin="<2") }}

@@ -1,0 +1,65 @@
+{%- import "goss.j2" as goss -%}
+{%- import "python.j2" as python -%}
+{%- set newest = python.get_version_directory(Dependencies.python | maxVersion) -%}
+{%- set bins = ["python", "python3", "pip", "pip3"] -%}
+
+file:
+  /usr/local/bin/uv:
+    exists: true
+    filetype: file
+  /usr/local/bin/uvx:
+    exists: true
+    filetype: file
+  # uv python install --no-bin must not drop shims in the user's bin directory
+  /root/.local/bin:
+    exists: false
+  # Removed after the last Python version installed from it
+  /tmp/requirements.txt:
+    exists: false
+  {% for python_version in Dependencies.python -%}
+  {{ python.get_version_directory(python_version) }}:
+    exists: true
+    filetype: directory
+  {% endfor -%}
+  /opt/python/default:
+    exists: true
+    filetype: symlink
+    linked-to: {{ newest }}
+
+command:
+  uv-version:
+    exec: uv --version
+    exit-status: 0
+    stdout:
+      - "uv 0.10.0"
+  no-dangling-python-links:
+    exec: test -z "$(find /opt/python -maxdepth 1 -xtype l)"
+    exit-status: 0
+  {% for python_version in Dependencies.python -%}
+  python-{{ python_version }}-version:
+    exec: {{ python.get_version_directory(python_version) }}/bin/python --version
+    exit-status: 0
+    stdout:
+      - "Python {{ python_version }}"
+  python-{{ python_version }}-uv-packages:
+    exec: {{ python.get_version_directory(python_version) }}/bin/python -c "import six"
+    exit-status: 0
+  uv-venv-{{ python_version }}:
+    exec: sh -c 'rm -rf /tmp/uv-venv && uv venv --python {{ python.get_version_directory(python_version) }}/bin/python /tmp/uv-venv && /tmp/uv-venv/bin/python --version && rm -rf /tmp/uv-venv'
+    exit-status: 0
+    stdout:
+      - "Python {{ python_version }}"
+  {% endfor -%}
+  jupyter-version:
+    exec: jupyter --version
+    exit-status: 0
+  jupyter-venv-pip:
+    exec: /opt/python/jupyter/bin/pip --version
+    exit-status: 0
+  jupyter-venv-python:
+    exec: /opt/python/jupyter/bin/python --version
+    exit-status: 0
+    stdout:
+      - "Python {{ Dependencies.python | maxVersion }}"
+  {{- goss.path_link_checks(bins, newest) }}
+  {{- goss.path_link_targets(bins, "/opt/python/default") }}

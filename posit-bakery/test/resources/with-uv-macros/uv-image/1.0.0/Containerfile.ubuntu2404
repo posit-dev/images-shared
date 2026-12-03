@@ -1,0 +1,62 @@
+FROM docker.io/library/ubuntu:24.04
+LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:24.04"
+
+ARG DEBIAN_FRONTEND=noninteractive
+
+RUN echo 'Acquire::Retries "3"; Acquire::http::Timeout "30"; Acquire::https::Timeout "30";' > /etc/apt/apt.conf.d/99-retries && \
+    apt-get update -yqq --fix-missing && \
+    apt-get upgrade -yqq && \
+    apt-get dist-upgrade -yqq && \
+    apt-get autoremove -yqq --purge && \
+    apt-get install -yqq --no-install-recommends \
+        curl \
+        ca-certificates \
+        gnupg \
+        tar && \
+    apt-get install -yqq --no-install-recommends locales && \
+    localedef -i en_US -f UTF-8 en_US.UTF-8 && \
+    apt-get clean -yqq && \
+    rm -rf /var/lib/apt/lists/*
+ENV LANG=en_US.UTF-8
+ENV LANGUAGE=en_US:en
+ENV LC_ALL=en_US.UTF-8
+
+### Install uv and Python in the final image ###
+ADD https://astral.sh/uv/0.10.0/install.sh /tmp/uv-install.sh
+RUN UV_UNMANAGED_INSTALL=/usr/local/bin sh /tmp/uv-install.sh && \
+    rm -f /tmp/uv-install.sh
+RUN uv python install --no-bin --no-cache --install-dir /opt/python --python-downloads-json-url https://raw.githubusercontent.com/astral-sh/uv/refs/heads/main/crates/uv-python-managed/download-metadata.json 3.13.7 && \
+    mv -T /opt/python/cpython-3.13.7-linux-*/ /opt/python/3.13.7 && \
+    find /opt/python -maxdepth 1 -name 'cpython-*' -xtype l -delete
+RUN uv python install --no-bin --no-cache --install-dir /opt/python --python-downloads-json-url https://raw.githubusercontent.com/astral-sh/uv/refs/heads/main/crates/uv-python-managed/download-metadata.json 3.12.11 && \
+    mv -T /opt/python/cpython-3.12.11-linux-*/ /opt/python/3.12.11 && \
+    find /opt/python -maxdepth 1 -name 'cpython-*' -xtype l -delete
+
+RUN ln -sfn /opt/python/3.13.7 /opt/python/default && \
+    for bin in python python3 pip pip3; do \
+        case "$(readlink /usr/local/bin/$bin || true)" in \
+            /opt/python/*) ;; \
+            *) if [ -e /usr/local/bin/$bin ]; then echo "Keeping existing /usr/local/bin/$bin" >&2; continue; fi ;; \
+        esac; \
+        ln -sf /opt/python/default/bin/$bin /usr/local/bin/$bin; \
+    done
+
+COPY uv-image/1.0.0/deps/requirements.txt /tmp/requirements.txt
+RUN uv pip install --no-cache --compile-bytecode --upgrade --python /opt/python/3.13.7/bin/python --break-system-packages \
+        -r /tmp/requirements.txt
+RUN uv pip install --no-cache --compile-bytecode --upgrade --python /opt/python/3.12.11/bin/python --break-system-packages \
+        -r /tmp/requirements.txt && \
+    rm -f /tmp/requirements.txt
+RUN uv venv --no-cache --python /opt/python/3.13.7/bin/python /opt/python/jupyter && \
+    uv pip install --no-cache --compile-bytecode --upgrade --python /opt/python/jupyter/bin/python \
+        pip \
+        setuptools \
+        wheel \
+        "jupyterlab<5" \
+        notebook \
+        "pwb_jupyterlab<2" && \
+    rm -rf /opt/python/jupyter/lib/python*/site-packages/jupyterlab/tests && \
+    rm -rf /opt/python/jupyter/lib/python*/site-packages/jupyterlab/galata && \
+    rm -rf /opt/python/jupyter/lib/python*/site-packages/tornado/test && \
+    rm -f /opt/python/jupyter/lib/python*/site-packages/jupyterlab/staging/yarn.lock && \
+    ln -s /opt/python/jupyter/bin/jupyter /usr/local/bin/jupyter
