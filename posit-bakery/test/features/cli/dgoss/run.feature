@@ -75,6 +75,7 @@ Feature: dgoss run
             | Tests completed |
         * the context includes files:
             | results/dgoss/uv-image/uv-image-1-0-0-ubuntu-24-04.json |
+        * the context includes a file matching results/dgoss/uv-matrix/*.json
         * the with-uv-macros images are removed
 
     Scenario: Running dgoss with no matching targets fails

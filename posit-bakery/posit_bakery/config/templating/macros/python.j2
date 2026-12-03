@@ -125,7 +125,7 @@ RUN UV_UNMANAGED_INSTALL=/usr/local/bin sh /tmp/uv-install.sh && \
 **REQUIRES** run_install_uv() to be run first. Produces the same /opt/python/<version> layout as
 build_stage()/copy_from_build_stage(), so get_version_directory() and the package macros work unchanged. Needs uv
 0.10.0 or newer (for a remote --python-downloads-json-url) and GNU coreutils/findutils. Fails if the version directory
-already exists. uv settings
+already exists and is not empty. uv settings
 are passed as flags, not ENV, so downstream users' uv keeps its defaults.
 
 :param version: The full Python version, e.g. "3.12.11", or a build-time placeholder such as `$PYTHON_VERSION`

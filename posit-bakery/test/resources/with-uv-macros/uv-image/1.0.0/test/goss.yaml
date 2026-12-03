@@ -41,7 +41,7 @@ command:
     exec: /opt/python/3.13.7/bin/python -c "import six"
     exit-status: 0
   uv-venv-3.13.7:
-    exec: sh -c 'rm -rf /tmp/uv-venv && uv venv --python /opt/python/3.13.7/bin/python /tmp/uv-venv && /tmp/uv-venv/bin/python --version && rm -rf /tmp/uv-venv'
+    exec: sh -c 'rm -rf /tmp/uv-venv-3.13.7 && uv venv --python /opt/python/3.13.7/bin/python /tmp/uv-venv-3.13.7 && /tmp/uv-venv-3.13.7/bin/python --version && rm -rf /tmp/uv-venv-3.13.7'
     exit-status: 0
     stdout:
       - "Python 3.13.7"
@@ -54,12 +54,15 @@ command:
     exec: /opt/python/3.12.11/bin/python -c "import six"
     exit-status: 0
   uv-venv-3.12.11:
-    exec: sh -c 'rm -rf /tmp/uv-venv && uv venv --python /opt/python/3.12.11/bin/python /tmp/uv-venv && /tmp/uv-venv/bin/python --version && rm -rf /tmp/uv-venv'
+    exec: sh -c 'rm -rf /tmp/uv-venv-3.12.11 && uv venv --python /opt/python/3.12.11/bin/python /tmp/uv-venv-3.12.11 && /tmp/uv-venv-3.12.11/bin/python --version && rm -rf /tmp/uv-venv-3.12.11'
     exit-status: 0
     stdout:
       - "Python 3.12.11"
   jupyter-version:
     exec: jupyter --version
+    exit-status: 0
+  jupyter-venv-packages:
+    exec: /opt/python/jupyter/bin/python -c "import jupyterlab, notebook, pwb_jupyterlab"
     exit-status: 0
   jupyter-venv-pip:
     exec: /opt/python/jupyter/bin/pip --version

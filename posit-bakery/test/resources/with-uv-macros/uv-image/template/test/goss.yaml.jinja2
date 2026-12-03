@@ -46,13 +46,16 @@ command:
     exec: {{ python.get_version_directory(python_version) }}/bin/python -c "import six"
     exit-status: 0
   uv-venv-{{ python_version }}:
-    exec: sh -c 'rm -rf /tmp/uv-venv && uv venv --python {{ python.get_version_directory(python_version) }}/bin/python /tmp/uv-venv && /tmp/uv-venv/bin/python --version && rm -rf /tmp/uv-venv'
+    exec: sh -c 'rm -rf /tmp/uv-venv-{{ python_version }} && uv venv --python {{ python.get_version_directory(python_version) }}/bin/python /tmp/uv-venv-{{ python_version }} && /tmp/uv-venv-{{ python_version }}/bin/python --version && rm -rf /tmp/uv-venv-{{ python_version }}'
     exit-status: 0
     stdout:
       - "Python {{ python_version }}"
   {% endfor -%}
   jupyter-version:
     exec: jupyter --version
+    exit-status: 0
+  jupyter-venv-packages:
+    exec: /opt/python/jupyter/bin/python -c "import jupyterlab, notebook, pwb_jupyterlab"
     exit-status: 0
   jupyter-venv-pip:
     exec: /opt/python/jupyter/bin/pip --version

@@ -277,7 +277,7 @@ uv-managed Pythons include an `EXTERNALLY-MANAGED` marker (PEP 668). A `pip` on 
 #### Install uv and Python in the Image
 An alternative to `build_stage()` and `copy_from_build_stage()`. `uv` and `uvx` are installed into `/usr/local/bin` of the final image, so downstream users can run them, and Python is installed with that `uv`. No separate `ghcr.io/astral-sh/uv` stage is pulled. Both approaches produce the same `/opt/python/<version>` layout, so `get_version_directory()`, the package macros and goss tests work with either.
 
-`run_install_uv()` needs `curl` (or `wget`), `ca-certificates` and `tar`, which `apt.run_setup()` and `dnf.run_setup()` install. `run_install_python()` needs uv 0.10.0 or newer and GNU coreutils/findutils, and fails if the version directory already exists. Then install one or more Python versions, one `RUN` per version:
+`run_install_uv()` needs `curl` (or `wget`), `ca-certificates` and `tar`, which `apt.run_setup()` and `dnf.run_setup()` install. `run_install_python()` needs uv 0.10.0 or newer and GNU coreutils/findutils, and fails if the version directory already exists and is not empty. Then install one or more Python versions, one `RUN` per version:
 
 ```jinja2
 {{ python.run_install_uv() }}
