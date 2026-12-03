@@ -220,12 +220,12 @@ class TestGetProductArtifactByChannel:
     def test_bad_product(self):
         """Test that an invalid product raises an error"""
         with pytest.raises(ValueError):
-            get_product_artifact_by_channel("bad", "daily", SUPPORTED_OS["ubuntu"]["22"])
+            get_product_artifact_by_channel("bad", "daily", SUPPORTED_OS["ubuntu"]["24"])
 
     def test_bad_channel(self):
         """Test that an invalid channel raises an error"""
         with pytest.raises(ValueError):
-            get_product_artifact_by_channel("connect", "preview", SUPPORTED_OS["ubuntu"]["22"])
+            get_product_artifact_by_channel("connect", "preview", SUPPORTED_OS["ubuntu"]["24"])
 
     @pytest.mark.parametrize(
         "_os,expected_version,expected_url",
@@ -898,9 +898,9 @@ class TestDispatchOverride:
         mock_response.json.return_value = {
             "packages": [
                 {
-                    "platform": "ubuntu22/amd64",
+                    "platform": "ubuntu24/amd64",
                     "version": "2026.09.0",
-                    "url": "https://cdn.posit.co/connect/2026.09/rstudio-connect_2026.09.0~ubuntu22_amd64.deb",
+                    "url": "https://cdn.posit.co/connect/2026.09/rstudio-connect_2026.09.0~ubuntu24_amd64.deb",
                 }
             ]
         }
@@ -910,7 +910,7 @@ class TestDispatchOverride:
         result = get_product_artifact_by_channel(
             ProductEnum.CONNECT,
             ReleaseChannelEnum.DAILY,
-            SUPPORTED_OS["ubuntu"]["22"],
+            SUPPORTED_OS["ubuntu"]["24"],
             version_override="2026.09.0-dev+304-g1fd43ee181",
         )
         assert "2026.09.0-dev%2B304-g1fd43ee181" in str(result.download_url)

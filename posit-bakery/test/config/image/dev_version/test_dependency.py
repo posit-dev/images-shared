@@ -17,7 +17,7 @@ pytestmark = [
 ]
 
 _UBUNTU_24_OS = {"name": "Ubuntu 24.04", "primary": True}
-_UBUNTU_22_OS = {"name": "Ubuntu 26.04"}
+_UBUNTU_26_OS = {"name": "Ubuntu 26.04"}
 
 
 def _mock_parent():
@@ -163,7 +163,7 @@ class TestUrlHandling:
         dev = ImageDevelopmentVersionFromDependency(
             dependency="positron",
             prerelease=True,
-            os=[_UBUNTU_24_OS, _UBUNTU_22_OS],
+            os=[_UBUNTU_24_OS, _UBUNTU_26_OS],
         )
         resolved = dev._resolve_os_urls()
         assert len(resolved) == 2
@@ -174,7 +174,7 @@ class TestUrlHandling:
         dev = ImageDevelopmentVersionFromDependency(
             dependency="positron",
             prerelease=True,
-            os=[_UBUNTU_24_OS, _UBUNTU_22_OS],
+            os=[_UBUNTU_24_OS, _UBUNTU_26_OS],
         )
         resolved = dev._resolve_os_urls()
         names = {o.name for o in resolved}
@@ -352,7 +352,7 @@ class TestAsImageVersion:
             parent=_mock_parent(),
             dependency="positron",
             prerelease=True,
-            os=[_UBUNTU_24_OS, _UBUNTU_22_OS],
+            os=[_UBUNTU_24_OS, _UBUNTU_26_OS],
         )
         iv = dev.as_image_version()
         assert {o.name for o in iv.os} == {"Ubuntu 24.04", "Ubuntu 26.04"}

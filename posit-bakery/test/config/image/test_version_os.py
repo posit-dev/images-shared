@@ -16,18 +16,27 @@ class TestImageVersionOS:
         with pytest.raises(ValidationError, match="Field required"):
             ImageVersionOS()
 
-    def test_valid_name_only(self):
+    @pytest.mark.parametrize(
+        "name,extension,tag_display_name,major,codename",
+        [
+            ("Ubuntu 24.04", "ubuntu2404", "ubuntu-24.04", "24", "noble"),
+            ("Ubuntu 22.04", "ubuntu2204", "ubuntu-22.04", "22", "jammy"),
+            ("Ubuntu 26.04", "ubuntu2604", "ubuntu-26.04", "26", "resolute"),
+        ],
+    )
+    def test_valid_name_only(self, name, extension, tag_display_name, major, codename):
         """Test creating an ImageVersionOS object with only the name does not raise an exception.
 
         Test that the default values for extension and tagDisplayName are set correctly.
         Test that the primary field defaults to False.
         """
-        i = ImageVersionOS(name="Ubuntu 24.04")
+        i = ImageVersionOS(name=name)
 
         assert not i.primary
-        assert i.extension == "ubuntu2404"
-        assert i.tagDisplayName == "ubuntu-24.04"
-        assert i.buildOS == SUPPORTED_OS["ubuntu"]["24"]
+        assert i.extension == extension
+        assert i.tagDisplayName == tag_display_name
+        assert i.buildOS == SUPPORTED_OS["ubuntu"][major]
+        assert i.buildOS.codename == codename
 
     def test_valid(self):
         """Test creating a valid ImageVersionOS object with all fields."""

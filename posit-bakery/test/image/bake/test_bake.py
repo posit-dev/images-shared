@@ -1,4 +1,5 @@
 import os
+import textwrap
 from pathlib import Path
 from unittest.mock import patch, call
 
@@ -6,6 +7,7 @@ import pytest
 import python_on_whales
 from pytest_mock import MockFixture
 
+from posit_bakery.config import BakeryConfig
 from posit_bakery.image.bake import BakePlan
 from posit_bakery.image.bake.bake import BakeTarget, BakeGroup
 from posit_bakery.image.image_target import ImageTargetSettings
@@ -199,6 +201,63 @@ class TestBakePlan:
         """Test that the bake file path is constructed correctly."""
         plan = BakePlan.from_image_targets(Path("/path/to/context"), [basic_standard_image_target])
         assert Path("/path/to/context/.bakery-bake.json") == plan.bake_file
+
+    def test_explicit_ubuntu_2204_renders_and_plans(self, tmp_path):
+        """Ubuntu 22.04 is no longer the default but must still render and plan when set explicitly."""
+        (tmp_path / "bakery.yaml").write_text(
+            textwrap.dedent("""\
+                repository:
+                  url: "github.com/posit-dev/images-shared"
+                registries:
+                  - host: "docker.io"
+                    namespace: "posit"
+                images:
+                  - name: "test-image"
+                    versions:
+                      - name: 1.0.0
+                        latest: true
+                        os:
+                          - name: Ubuntu 22.04
+                            primary: true
+                    variants:
+                      - name: "Standard"
+                        extension: "std"
+                        tagDisplayName: "std"
+                        primary: true
+            """)
+        )
+        template_dir = tmp_path / "test-image" / "template"
+        template_dir.mkdir(parents=True)
+        (template_dir / "Containerfile.ubuntu2204.jinja2").write_text(
+            textwrap.dedent("""\
+                {%- import "r.j2" as r -%}
+                FROM docker.io/library/ubuntu:{{ Image.OS.Version }}
+                ENV CRAN={{ r.get_p3m_cran_repo(Image.OS) }}
+            """)
+        )
+
+        config = BakeryConfig(tmp_path / "bakery.yaml")
+        image = config.model.images[0]
+        version = image.versions[0]
+        version_os = version.os[0]
+        assert version_os.buildOS.version == "22.04"
+        assert version_os.buildOS.codename == "jammy"
+        assert version_os.extension == "ubuntu2204"
+        assert version_os.tagDisplayName == "ubuntu-22.04"
+
+        version.render_files(variants=image.variants)
+        containerfile = tmp_path / "test-image" / "1.0.0" / "Containerfile.ubuntu2204.std"
+        rendered = containerfile.read_text()
+        assert "FROM docker.io/library/ubuntu:22.04" in rendered
+        assert "https://p3m.dev/cran/__linux__/jammy/latest" in rendered
+
+        config = BakeryConfig(tmp_path / "bakery.yaml")
+        plan = BakePlan.from_image_targets(config.base_path, select_targets(config, config.settings))
+        assert len(plan.target) == 1
+        uid, target = next(iter(plan.target.items()))
+        assert "ubuntu-22-04" in uid
+        assert target.dockerfile == Path("test-image/1.0.0/Containerfile.ubuntu2204.std")
+        assert "docker.io/posit/test-image:1.0.0-ubuntu-22.04-std" in target.tags
 
     @pytest.mark.parametrize("suite", SUCCESS_SUITES)
     def test_from_image_targets(self, get_expected_plan, get_config_obj, suite, resource_path):
