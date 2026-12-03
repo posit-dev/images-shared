@@ -55,7 +55,7 @@ class TestImageVersion:
                 {"host": "registry2.example.com", "namespace": "namespace2"},
             ],
             latest=True,
-            os=[{"name": "Ubuntu 22.04", "primary": True}, {"name": "Ubuntu 24.04"}],
+            os=[{"name": "Ubuntu 26.04", "primary": True}, {"name": "Ubuntu 24.04"}],
             dependencies=[
                 {"dependency": "R", "versions": ["4.5.1", "4.4.3"]},
                 {"dependency": "python", "versions": ["3.13.7", "3.12.11"]},
@@ -103,21 +103,21 @@ class TestImageVersion:
             parent=mock_parent,
             name="1.0.0",
             os=[
-                {"name": "Ubuntu 22.04", "primary": True},
-                {"name": "Ubuntu 22.04"},  # Duplicate
+                {"name": "Ubuntu 24.04", "primary": True},
+                {"name": "Ubuntu 24.04"},  # Duplicate
             ],
         )
         assert len(i.os) == 1
-        assert i.os[0].name == "Ubuntu 22.04"
+        assert i.os[0].name == "Ubuntu 24.04"
         assert "WARNING" in caplog.text
-        assert "Duplicate OS defined in config for image version '1.0.0': Ubuntu 22.04" in caplog.text
+        assert "Duplicate OS defined in config for image version '1.0.0': Ubuntu 24.04" in caplog.text
 
     def test_make_single_os_primary(self, caplog):
         """Test that if only one OS is defined, it is automatically made primary."""
-        i = ImageVersion(name="1.0.0", os=[{"name": "Ubuntu 22.04"}])
+        i = ImageVersion(name="1.0.0", os=[{"name": "Ubuntu 24.04"}])
         assert len(i.os) == 1
         assert i.os[0].primary is True
-        assert i.os[0].name == "Ubuntu 22.04"
+        assert i.os[0].name == "Ubuntu 24.04"
         assert "WARNING" not in caplog.text
 
     def test_max_one_primary_os(self):
@@ -129,14 +129,14 @@ class TestImageVersion:
             ImageVersion(
                 name="1.0.0",
                 os=[
-                    {"name": "Ubuntu 22.04", "primary": True},
+                    {"name": "Ubuntu 26.04", "primary": True},
                     {"name": "Ubuntu 24.04", "primary": True},  # Multiple primary OSes
                 ],
             )
 
     def test_no_primary_os_warning(self, caplog):
         """Test that a warning is logged if no primary OS is defined."""
-        ImageVersion(name="1.0.0", os=[{"name": "Ubuntu 22.04"}, {"name": "Ubuntu 24.04"}])
+        ImageVersion(name="1.0.0", os=[{"name": "Ubuntu 26.04"}, {"name": "Ubuntu 24.04"}])
         assert "WARNING" in caplog.text
         assert (
             "No OS marked as primary for image version '1.0.0'. At least one OS should be marked as primary for "
@@ -298,7 +298,7 @@ class TestImageVersion:
             ],
             latest=True,
             os=[
-                {"name": "Ubuntu 22.04", "platforms": ["linux/amd64"]},
+                {"name": "Ubuntu 26.04", "platforms": ["linux/amd64"]},
                 {"name": "Ubuntu 24.04", "primary": True, "platforms": ["linux/amd64", "linux/arm64"]},
             ],
             dependencies=[
@@ -322,8 +322,8 @@ class TestImageVersion:
                 "OS": {
                     "Name": "ubuntu",
                     "Family": "debian",
-                    "Version": "22.04",
-                    "Codename": "jammy",
+                    "Version": "24.04",
+                    "Codename": "noble",
                 },
             },
             "Path": {
@@ -355,7 +355,7 @@ class TestImageVersion:
             parent=i,
             name="2.0.0",
             subpath="2.0",
-            os=[{"name": "Ubuntu 22.04", "primary": True}],
+            os=[{"name": "Ubuntu 24.04", "primary": True}],
             dependencies=i.resolve_dependency_versions(),
         )
         assert new_version.generate_template_values(variant, new_version.os[0]) == expected_values
@@ -374,18 +374,18 @@ class TestImageVersion:
             parent=i,
             name="2.0.0",
             subpath="2.0",
-            os=[{"name": "Ubuntu 22.04", "primary": True}],
+            os=[{"name": "Ubuntu 24.04", "primary": True}],
         )
 
         new_version.render_files(i.variants)
 
         expected_path = context / "test-image" / "2.0"
         assert expected_path.exists() and expected_path.is_dir()
-        assert (expected_path / "Containerfile.ubuntu2204.std").is_file()
-        assert (expected_path / "Containerfile.ubuntu2204.min").is_file()
+        assert (expected_path / "Containerfile.ubuntu2404.std").is_file()
+        assert (expected_path / "Containerfile.ubuntu2404.min").is_file()
         assert (expected_path / "deps").is_dir()
-        assert (expected_path / "deps" / "ubuntu2204_packages.txt").is_file()
-        assert (expected_path / "deps" / "ubuntu2204_optional_packages.txt").is_file()
+        assert (expected_path / "deps" / "ubuntu2404_packages.txt").is_file()
+        assert (expected_path / "deps" / "ubuntu2404_optional_packages.txt").is_file()
         assert (expected_path / "test").is_dir()
         assert (expected_path / "test" / "goss.yaml").is_file()
 
@@ -411,7 +411,7 @@ class TestImageVersion:
             parent=i,
             name="2.0.0",
             subpath="2.0",
-            os=[{"name": "Ubuntu 22.04", "primary": True}],
+            os=[{"name": "Ubuntu 24.04", "primary": True}],
             dependencies=i.resolve_dependency_versions(),
         )
 
@@ -419,11 +419,11 @@ class TestImageVersion:
 
         expected_path = context / "test-image" / "2.0"
         assert expected_path.exists() and expected_path.is_dir()
-        assert (expected_path / "Containerfile.ubuntu2204.min").is_file()
-        assert (expected_path / "Containerfile.ubuntu2204.std").is_file()
+        assert (expected_path / "Containerfile.ubuntu2404.min").is_file()
+        assert (expected_path / "Containerfile.ubuntu2404.std").is_file()
         assert (expected_path / "deps").is_dir()
-        assert (expected_path / "deps" / "ubuntu2204_packages.txt").is_file()
-        assert (expected_path / "deps" / "ubuntu2204_optional_packages.txt").is_file()
+        assert (expected_path / "deps" / "ubuntu2404_packages.txt").is_file()
+        assert (expected_path / "deps" / "ubuntu2404_optional_packages.txt").is_file()
         assert (expected_path / "test").is_dir()
         assert (expected_path / "test" / "goss.yaml").is_file()
 
@@ -441,7 +441,7 @@ class TestImageVersion:
             parent=i,
             name="2.0.0",
             subpath="2.0",
-            os=[{"name": "Ubuntu 22.04", "primary": True, "artifactDownloadURL": "https://example.com/download"}],
+            os=[{"name": "Ubuntu 24.04", "primary": True, "artifactDownloadURL": "https://example.com/download"}],
         )
         variant = ImageVariant(name="Standard", extension="std", primary=True, parent=i)
 
@@ -463,7 +463,7 @@ class TestImageVersion:
             parent=i,
             name="2.0.0",
             subpath="2.0",
-            os=[{"name": "Ubuntu 22.04", "primary": True}],
+            os=[{"name": "Ubuntu 24.04", "primary": True}],
         )
         variant = ImageVariant(name="Standard", extension="std", primary=True, parent=i)
 
@@ -497,7 +497,7 @@ class TestImageVersion:
             parent=i,
             name="2.0.0",
             subpath="2.0",
-            os=[{"name": "Ubuntu 22.04", "primary": True}],
+            os=[{"name": "Ubuntu 24.04", "primary": True}],
         )
 
         new_version.render_files(i.variants)
@@ -699,7 +699,7 @@ class TestImageVersion:
             parent=i,
             name="2.0.0",
             subpath="2.0",
-            os=[{"name": "Ubuntu 22.04", "primary": True}],
+            os=[{"name": "Ubuntu 24.04", "primary": True}],
         )
 
         new_version.render_files(i.variants)
@@ -740,7 +740,7 @@ class TestImageVersion:
             parent=i,
             name="2.0.0",
             subpath="2.0",
-            os=[{"name": "Ubuntu 22.04", "primary": True}],
+            os=[{"name": "Ubuntu 24.04", "primary": True}],
         )
 
         new_version.render_files(i.variants)

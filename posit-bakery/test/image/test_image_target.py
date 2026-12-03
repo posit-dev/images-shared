@@ -52,18 +52,18 @@ class TestTag:
             ),
             # Docker Hub implicit registry
             (
-                "library/ubuntu:22.04",
+                "library/ubuntu:24.04",
                 "docker.io",
                 "library/ubuntu",
-                "22.04",
+                "24.04",
                 None,
             ),
             # Simple image name (Docker Hub)
             (
-                "ubuntu:22.04",
+                "ubuntu:24.04",
                 "docker.io",
                 "ubuntu",
-                "22.04",
+                "24.04",
                 None,
             ),
             # Azure Container Registry
@@ -174,7 +174,7 @@ class TestImageTarget:
 
         assert release_target.uid != dev_target.uid
         # Release UIDs stay unsuffixed; only dev channels carry a channel suffix.
-        assert release_target.uid == "test-image-1-0-0-standard-ubuntu-22-04"
+        assert release_target.uid == "test-image-1-0-0-standard-ubuntu-24-04"
         assert not release_target.uid.endswith("-release")
         assert dev_target.uid.endswith("-daily")
 
@@ -308,9 +308,9 @@ class TestImageTarget:
         assert target.tag_template_values["Channel"] == "daily"
         channel_suffixes = sorted([s for s in target.tag_suffixes if "daily" in s])
         assert "daily" in channel_suffixes
-        assert "daily-ubuntu-22.04" in channel_suffixes
+        assert "daily-ubuntu-24.04" in channel_suffixes
         assert "daily-std" in channel_suffixes
-        assert "daily-ubuntu-22.04-std" in channel_suffixes
+        assert "daily-ubuntu-24.04-std" in channel_suffixes
 
         # Plain string channel value
         target.image_version.metadata["release_channel"] = "preview"
@@ -368,8 +368,8 @@ class TestImageTarget:
         suffixes = target.tag_suffixes
         assert "preview" in suffixes
         assert "daily" in suffixes
-        assert "preview-ubuntu-22.04-std" in suffixes
-        assert "daily-ubuntu-22.04-std" in suffixes
+        assert "preview-ubuntu-24.04-std" in suffixes
+        assert "daily-ubuntu-24.04-std" in suffixes
         # Version-pinned tags still emit exactly once.
         assert sum(1 for s in suffixes if s == "1.0.0") == 1
 
@@ -493,12 +493,12 @@ class TestImageTarget:
             (
                 "basic_standard_image_target",
                 [
-                    "1.0.0-ubuntu-22.04-std",
+                    "1.0.0-ubuntu-24.04-std",
                     "1.0.0-std",
-                    "1.0.0-ubuntu-22.04",
+                    "1.0.0-ubuntu-24.04",
                     "1.0.0",
-                    "ubuntu-22.04-std",
-                    "ubuntu-22.04",
+                    "ubuntu-24.04-std",
+                    "ubuntu-24.04",
                     "std",
                     "latest",
                 ],
@@ -506,9 +506,9 @@ class TestImageTarget:
             (
                 "basic_minimal_image_target",
                 [
-                    "1.0.0-ubuntu-22.04-min",
+                    "1.0.0-ubuntu-24.04-min",
                     "1.0.0-min",
-                    "ubuntu-22.04-min",
+                    "ubuntu-24.04-min",
                     "min",
                 ],
             ),
@@ -529,19 +529,19 @@ class TestImageTarget:
             "1.0.0",
             "1.0.0-default",
             "1.0.0-std",
-            "1.0.0-ubuntu-22.04",
-            "1.0.0-ubuntu-22.04-default",
-            "1.0.0-ubuntu-22.04-std",
+            "1.0.0-ubuntu-24.04",
+            "1.0.0-ubuntu-24.04-default",
+            "1.0.0-ubuntu-24.04-std",
             "default",
             "latest",
             "std",
-            "ubuntu-22.04",
-            "ubuntu-22.04-default",
-            "ubuntu-22.04-std",
+            "ubuntu-24.04",
+            "ubuntu-24.04-default",
+            "ubuntu-24.04-std",
         ]
 
         basic_standard_image_target.image_version.metadata["release_channel"] = ReleaseChannelEnum.DAILY
-        assert {"daily-default", "daily-ubuntu-22.04-default"} <= set(basic_standard_image_target.tag_suffixes)
+        assert {"daily-default", "daily-ubuntu-24.04-default"} <= set(basic_standard_image_target.tag_suffixes)
 
     @pytest.mark.parametrize(
         "target_name,expected_tag_suffixes",
@@ -549,12 +549,12 @@ class TestImageTarget:
             (
                 "basic_standard_image_target",
                 [
-                    "1.0.0-ubuntu-22.04-std",
+                    "1.0.0-ubuntu-24.04-std",
                     "1.0.0-std",
-                    "1.0.0-ubuntu-22.04",
+                    "1.0.0-ubuntu-24.04",
                     "1.0.0",
-                    "ubuntu-22.04-std",
-                    "ubuntu-22.04",
+                    "ubuntu-24.04-std",
+                    "ubuntu-24.04",
                     "std",
                     "latest",
                 ],
@@ -562,9 +562,9 @@ class TestImageTarget:
             (
                 "basic_minimal_image_target",
                 [
-                    "1.0.0-ubuntu-22.04-min",
+                    "1.0.0-ubuntu-24.04-min",
                     "1.0.0-min",
-                    "ubuntu-22.04-min",
+                    "ubuntu-24.04-min",
                     "min",
                 ],
             ),
@@ -854,7 +854,7 @@ class TestImageTarget:
             f"{POSIT_LABEL_PREFIX}.version": "1.0.0",
             f"{OCI_LABEL_PREFIX}.version": "1.0.0",
             f"{POSIT_LABEL_PREFIX}.variant": "Standard",
-            f"{POSIT_LABEL_PREFIX}.os": "Ubuntu 22.04",
+            f"{POSIT_LABEL_PREFIX}.os": "Ubuntu 24.04",
         }
 
         labels = basic_standard_image_target.labels
@@ -1502,7 +1502,7 @@ class TestPushSortKey:
     def test_within_version_primary_sorts_last(self):
         """Within one version, primary_score 0 < 1 < 2 — most-primary pushed last."""
         non_primary = self._make(
-            is_primary_os=False, is_primary_variant=False, os_name="Ubuntu 22.04", variant_name="Minimal"
+            is_primary_os=False, is_primary_variant=False, os_name="Ubuntu 26.04", variant_name="Minimal"
         )
         partial_primary = self._make(
             is_primary_os=True, is_primary_variant=False, os_name="Ubuntu 24.04", variant_name="Minimal"

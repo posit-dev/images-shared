@@ -36,7 +36,7 @@ images:
       - name: "2025.04.2-8"
         latest: true
         os:
-          - name: "Ubuntu 22.04"
+          - name: "Ubuntu 26.04"
           - name: "Ubuntu 24.04"
             primary: true
         dependencies:
@@ -78,7 +78,7 @@ images:
         product: "package-manager"
         channel: "preview"
         os:
-          - name: "Ubuntu 22.04"
+          - name: "Ubuntu 26.04"
             platforms:
               - "linux/amd64"
           - name: "Ubuntu 24.04"
@@ -90,7 +90,7 @@ images:
         product: "package-manager"
         channel: "daily"
         os:
-          - name: "Ubuntu 22.04"
+          - name: "Ubuntu 26.04"
             platforms:
               - "linux/amd64"
           - name: "Ubuntu 24.04"
@@ -103,7 +103,7 @@ images:
         subpath: "2025.04.2"  # End of line comment test
         latest: true
         os:
-          - name: "Ubuntu 22.04"
+          - name: "Ubuntu 26.04"
           - name: "Ubuntu 24.04"
             platforms:
               - "linux/amd64"
@@ -117,7 +117,7 @@ images:
       - name: "2025.04.0-4"
         subpath: "2025.04.0"
         os:
-          - name: "Ubuntu 22.04"
+          - name: "Ubuntu 26.04"
             platforms:
               - "linux/amd64"
             primary: true
@@ -129,7 +129,7 @@ images:
       - name: "2024.11.0-7"
         subpath: "2024.11.0"
         os:
-          - name: "Ubuntu 22.04"
+          - name: "Ubuntu 26.04"
             platforms:
               - "linux/amd64"
             primary: true

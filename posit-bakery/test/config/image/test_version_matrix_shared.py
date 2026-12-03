@@ -88,7 +88,7 @@ class TestRenderFiles:
 
         instance = version_or_matrix_factory(
             parent=mock_image_parent,
-            os=[{"name": "Ubuntu 22.04", "primary": True}],
+            os=[{"name": "Ubuntu 24.04", "primary": True}],
         )
 
         with pytest.raises(BakeryFileError, match="template path does not exist"):
@@ -114,7 +114,7 @@ class TestRenderFiles:
 
         instance = version_or_matrix_factory(
             parent=image,
-            os=[{"name": "Ubuntu 22.04", "primary": True}],
+            os=[{"name": "Ubuntu 24.04", "primary": True}],
         )
 
         with pytest.raises((BakeryRenderError, BakeryRenderErrorGroup)):

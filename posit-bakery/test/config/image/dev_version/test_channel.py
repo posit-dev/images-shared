@@ -57,7 +57,7 @@ class TestImageDevelopmentVersionFromProductChannel:
                     {"host": "registry1.example.com", "namespace": "namespace1"},
                     {"host": "registry2.example.com", "namespace": "namespace2"},
                 ],
-                os=[{"name": "Ubuntu 22.04", "primary": True}, {"name": "Ubuntu 24.04"}],
+                os=[{"name": "Ubuntu 24.04", "primary": True}, {"name": "Ubuntu 26.04"}],
             )
 
             assert len(i.all_registries) == 2
@@ -120,14 +120,14 @@ class TestImageDevelopmentVersionFromProductChannel:
                 product="workbench",
                 channel="daily",
                 os=[
-                    {"name": "Ubuntu 22.04", "primary": True},
-                    {"name": "Ubuntu 22.04"},  # Duplicate
+                    {"name": "Ubuntu 24.04", "primary": True},
+                    {"name": "Ubuntu 24.04"},  # Duplicate
                 ],
             )
         assert len(i.os) == 1
-        assert i.os[0].name == "Ubuntu 22.04"
+        assert i.os[0].name == "Ubuntu 24.04"
         assert "WARNING" in caplog.text
-        assert "Duplicate OS defined in config for image development version: Ubuntu 22.04" in caplog.text
+        assert "Duplicate OS defined in config for image development version: Ubuntu 24.04" in caplog.text
 
     def test_make_single_os_primary(self, caplog):
         """Test that if only one OS is defined, it is automatically made primary."""
@@ -136,12 +136,12 @@ class TestImageDevelopmentVersionFromProductChannel:
                 version="1.0.0", download_url="https://example.com/image.tar.gz"
             )
             i = ImageDevelopmentVersionFromProductChannel(
-                sourceType="stream", product="workbench", channel="daily", os=[{"name": "Ubuntu 22.04"}]
+                sourceType="stream", product="workbench", channel="daily", os=[{"name": "Ubuntu 24.04"}]
             )
 
         assert len(i.os) == 1
         assert i.os[0].primary is True
-        assert i.os[0].name == "Ubuntu 22.04"
+        assert i.os[0].name == "Ubuntu 24.04"
         assert "WARNING" not in caplog.text
 
     def test_max_one_primary_os(self):
@@ -159,8 +159,8 @@ class TestImageDevelopmentVersionFromProductChannel:
                     product="workbench",
                     channel="daily",
                     os=[
-                        {"name": "Ubuntu 22.04", "primary": True},
-                        {"name": "Ubuntu 24.04", "primary": True},  # Multiple primary OSes
+                        {"name": "Ubuntu 24.04", "primary": True},
+                        {"name": "Ubuntu 26.04", "primary": True},  # Multiple primary OSes
                     ],
                 )
 
@@ -174,7 +174,7 @@ class TestImageDevelopmentVersionFromProductChannel:
                 sourceType="stream",
                 product="workbench",
                 channel="daily",
-                os=[{"name": "Ubuntu 22.04"}, {"name": "Ubuntu 24.04"}],
+                os=[{"name": "Ubuntu 24.04"}, {"name": "Ubuntu 26.04"}],
             )
 
         assert "WARNING" in caplog.text
@@ -372,7 +372,7 @@ class TestImageDevelopmentVersionFromProductChannel:
     )
     def test_get_url_by_os(self, download_url, generalize_architecture, expected_url):
         """Test that get_url_by_os returns the correct URL based on generalize_architecture flag."""
-        mock_os = ImageVersionOS(name="Ubuntu 22.04")
+        mock_os = ImageVersionOS(name="Ubuntu 24.04")
         dev_version = ImageDevelopmentVersionFromProductChannel(
             sourceType="stream", product=ProductEnum.WORKBENCH, channel=ReleaseChannelEnum.DAILY, os=[mock_os]
         )

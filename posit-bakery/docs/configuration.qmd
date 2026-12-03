@@ -74,9 +74,9 @@ images:
           primary: true
           extension: ubuntu2404
           tagDisplayName: ubuntu24.04
-        - name: Ubuntu 22.04
-          extension: ubuntu2204
-          tagDisplayName: ubuntu22.04
+        - name: Ubuntu 26.04
+          extension: ubuntu2604
+          tagDisplayName: ubuntu26.04
       - name: "2024.12.1+563.pro2"
         subpath: "2024.12"
         dependencies:
@@ -85,10 +85,10 @@ images:
           - dependency: R
             version: "4.4.2"
         os:
-        - name: Ubuntu 22.04
+        - name: Ubuntu 24.04
           primary: true
-          extension: ubuntu2204
-          tagDisplayName: ubuntu22.04
+          extension: ubuntu2404
+          tagDisplayName: ubuntu24.04
   - name: workbench-session
     subpath: session
     displayName: Posit Workbench Session
@@ -103,16 +103,16 @@ images:
           primary: true
           extension: ubuntu2404
           tagDisplayName: ubuntu24.04
-        - name: Ubuntu 22.04
-          extension: ubuntu2204
-          tagDisplayName: ubuntu22.04
+        - name: Ubuntu 26.04
+          extension: ubuntu2604
+          tagDisplayName: ubuntu26.04
       - name: "2024.12.1+563.pro2"
         subpath: "2024.12"
         os:
-        - name: Ubuntu 22.04
+        - name: Ubuntu 24.04
           primary: true
-          extension: ubuntu2204
-          tagDisplayName: ubuntu22.04
+          extension: ubuntu2404
+          tagDisplayName: ubuntu24.04
 ```
 
 ## Metadata Types
@@ -231,9 +231,9 @@ images:
             primary: true
             extension: ubuntu2404
             tagDisplayName: ubuntu24.04
-          - name: Ubuntu 22.04
-            extension: ubuntu2204
-            tagDisplayName: ubuntu22.04
+          - name: Ubuntu 26.04
+            extension: ubuntu2604
+            tagDisplayName: ubuntu26.04
       - name: "2024.12.1+563.pro2"
         subpath: "2024.12"
         dependencies:
@@ -242,9 +242,9 @@ images:
           - dependency: R
             version: "4.4.2"
         os:
-          - name: Ubuntu 22.04
-            extension: ubuntu2204
-            tagDisplayName: ubuntu22.04
+          - name: Ubuntu 24.04
+            extension: ubuntu2404
+            tagDisplayName: ubuntu24.04
 ```
 
 ### ImageDevelopmentVersion
@@ -289,7 +289,7 @@ devVersions:
         platforms:
           - linux/amd64
           - linux/arm64
-      - name: Ubuntu 22.04
+      - name: Ubuntu 26.04
 ```
 
 #### `sourceType: dependency` — Dependency Prerelease
@@ -482,7 +482,7 @@ An ImageVersion represents a specific version of an image. Each version should b
 | `extraRegistries`<br/>*[Registry](#registry) or [BaseRegistry](#baseregistry) array*    | Additional registries to push this image version to in addition to the global `registries` in [bakery.yaml](#bakery-configuration) and `extraRegistries` or `overrideRegistries` if set in the parent [Image](#image). Cannot be set with `overrideRegistries`.     | `[]`                                                                                                                            | <pre>- host: docker.io<br/>  namespace: posit</pre>                            |
 | `overrideRegistries`<br/>*[Registry](#registry) or [BaseRegistry](#baseregistry) array* | If set, overrides the global `registries` in [bakery.yaml](#bakery-configuration) and `extraRegistries` or `overrideRegistries` if set in the parent [Image](#image) for this image version with the given list of registries. Cannot be set with `extraRegistries`. | `[]`                                                                                                                            | <pre>- host: docker.io<br/>  namespace: posit</pre>                            |
 | `latest`<br/>*bool*                                                                     | Indicates if this is the latest version of the image. Only one version should be marked as latest.                                                                                                                                                                   | `false`                                                                                                                         | `true`                                                                         |
-| `os`<br/>*[ImageVersionOS](#imageversionos) array*                                      | The list of operating systems supported by this image version. Each operating system should have its own `Containerfile.<os>. <variant>`.                                                                                                                            | If another image was previously marked as `latest`, `bakery create version` will copy its `os` list by default. Otherwise `[]`. | <pre>- name: Ubuntu 22.04</pre>                                                |
+| `os`<br/>*[ImageVersionOS](#imageversionos) array*                                      | The list of operating systems supported by this image version. Each operating system should have its own `Containerfile.<os>. <variant>`.                                                                                                                            | If another image was previously marked as `latest`, `bakery create version` will copy its `os` list by default. Otherwise `[]`. | <pre>- name: Ubuntu 24.04</pre>                                                |
 | `values`<br/>*map[string, string]*                                                      | A map of custom values to pass to Jinja2 templates when rendering this image version.                                                                                                                                                                                | `{}`                                                                                                                            | <pre>key: value<br/>another_key: another_value</pre>                           |
 
 #### Example Image Version
@@ -498,7 +498,7 @@ versions:
       - dependency: R
         version: "4.4.3"
     os:
-      - name: Ubuntu 22.04
+      - name: Ubuntu 24.04
     values:
       go_version: "1.25.2"
 ```
@@ -509,19 +509,19 @@ An ImageVersionOS represents an operating system supported by an image version.
 
 | Field                         | Description                                                                                                                                                          | Default Value                                                         | Example                     |
 |-------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------|-----------------------------|
-| `name`<br/>*string*           | *(Required)* The name and version of the image's base operating system.                                                                                              |                                                                       | `Ubuntu 22.04`, `Debian 11` |
+| `name`<br/>*string*           | *(Required)* The name and version of the image's base operating system.                                                                                              |                                                                       | `Ubuntu 24.04`, `Debian 11` |
 | `primary`<br/>*bool*          | Indicates if this is the primary operating system of the image version.                                                                                              | `true` if only one OS is defined, otherwise `false`.                  | `true`                      |
-| `extension`<br/>*string*      | The file extension for the `Containerfile.<os>.<variant>` for this operating system.                                                                                 | `name` with special characters removed and lower-cased.               | `ubuntu2204`, `debian11`    |
-| `tagDisplayName`<br/>*string* | The display name of the operating system to be used in tags. This value is passed in as the `{{ OS }}` variable in Jinja2 when rendering [TagPatterns](#tagpattern). | `name` with disallowed tag characters changed to "-" and lower-cased. | `ubuntu-22.04`, `debian-11` |
+| `extension`<br/>*string*      | The file extension for the `Containerfile.<os>.<variant>` for this operating system.                                                                                 | `name` with special characters removed and lower-cased.               | `ubuntu2404`, `debian11`    |
+| `tagDisplayName`<br/>*string* | The display name of the operating system to be used in tags. This value is passed in as the `{{ OS }}` variable in Jinja2 when rendering [TagPatterns](#tagpattern). | `name` with disallowed tag characters changed to "-" and lower-cased. | `ubuntu-24.04`, `debian-11` |
 
 #### Example Image Version OS
 
 ```yaml
 os:
-  - name: Ubuntu 22.04
+  - name: Ubuntu 24.04
     primary: true
-    extension: ubuntu2204
-    tagDisplayName: ubuntu22.04
+    extension: ubuntu2404
+    tagDisplayName: ubuntu-24.04
 ```
 
 ### DependencyVersions

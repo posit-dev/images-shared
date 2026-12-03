@@ -422,13 +422,13 @@ class TestImage:
         # Check that the version files were updated
         expected_path = context / "test-image" / "1.0.1"
         assert expected_path.exists() and expected_path.is_dir()
-        assert (expected_path / "Containerfile.ubuntu2204.std").is_file()
-        assert (expected_path / "Containerfile.ubuntu2204.min").is_file()
-        assert 'ARG IMAGE_VERSION="1.0.1"' in (expected_path / "Containerfile.ubuntu2204.std").read_text()
-        assert 'ARG IMAGE_VERSION="1.0.1"' in (expected_path / "Containerfile.ubuntu2204.min").read_text()
+        assert (expected_path / "Containerfile.ubuntu2404.std").is_file()
+        assert (expected_path / "Containerfile.ubuntu2404.min").is_file()
+        assert 'ARG IMAGE_VERSION="1.0.1"' in (expected_path / "Containerfile.ubuntu2404.std").read_text()
+        assert 'ARG IMAGE_VERSION="1.0.1"' in (expected_path / "Containerfile.ubuntu2404.min").read_text()
         assert (expected_path / "deps").is_dir()
-        assert (expected_path / "deps" / "ubuntu2204_packages.txt").is_file()
-        assert (expected_path / "deps" / "ubuntu2204_optional_packages.txt").is_file()
+        assert (expected_path / "deps" / "ubuntu2404_packages.txt").is_file()
+        assert (expected_path / "deps" / "ubuntu2404_optional_packages.txt").is_file()
         assert (expected_path / "test").is_dir()
         assert (expected_path / "test" / "goss.yaml").is_file()
 
@@ -456,13 +456,13 @@ class TestImage:
         # Check that the version files were updated
         expected_path = context / "test-image" / "1.0.1"
         assert expected_path.exists() and expected_path.is_dir()
-        assert (expected_path / "Containerfile.ubuntu2204.std").is_file()
-        assert (expected_path / "Containerfile.ubuntu2204.min").is_file()
-        assert 'ARG IMAGE_VERSION="1.0.1"' in (expected_path / "Containerfile.ubuntu2204.std").read_text()
-        assert 'ARG IMAGE_VERSION="1.0.1"' in (expected_path / "Containerfile.ubuntu2204.min").read_text()
+        assert (expected_path / "Containerfile.ubuntu2404.std").is_file()
+        assert (expected_path / "Containerfile.ubuntu2404.min").is_file()
+        assert 'ARG IMAGE_VERSION="1.0.1"' in (expected_path / "Containerfile.ubuntu2404.std").read_text()
+        assert 'ARG IMAGE_VERSION="1.0.1"' in (expected_path / "Containerfile.ubuntu2404.min").read_text()
         assert (expected_path / "deps").is_dir()
-        assert (expected_path / "deps" / "ubuntu2204_packages.txt").is_file()
-        assert (expected_path / "deps" / "ubuntu2204_optional_packages.txt").is_file()
+        assert (expected_path / "deps" / "ubuntu2404_packages.txt").is_file()
+        assert (expected_path / "deps" / "ubuntu2404_optional_packages.txt").is_file()
         assert (expected_path / "test").is_dir()
         assert (expected_path / "test" / "goss.yaml").is_file()
 
@@ -490,13 +490,13 @@ class TestImage:
         # Check that the version files were updated
         expected_path = context / "test-image" / "1.0.1"
         assert expected_path.exists() and expected_path.is_dir()
-        assert (expected_path / "Containerfile.ubuntu2204.std").is_file()
-        assert (expected_path / "Containerfile.ubuntu2204.min").is_file()
-        assert 'ARG IMAGE_VERSION="1.0.1"' in (expected_path / "Containerfile.ubuntu2204.std").read_text()
-        assert 'ARG IMAGE_VERSION="1.0.1"' in (expected_path / "Containerfile.ubuntu2204.min").read_text()
+        assert (expected_path / "Containerfile.ubuntu2404.std").is_file()
+        assert (expected_path / "Containerfile.ubuntu2404.min").is_file()
+        assert 'ARG IMAGE_VERSION="1.0.1"' in (expected_path / "Containerfile.ubuntu2404.std").read_text()
+        assert 'ARG IMAGE_VERSION="1.0.1"' in (expected_path / "Containerfile.ubuntu2404.min").read_text()
         assert (expected_path / "deps").is_dir()
-        assert (expected_path / "deps" / "ubuntu2204_packages.txt").is_file()
-        assert (expected_path / "deps" / "ubuntu2204_optional_packages.txt").is_file()
+        assert (expected_path / "deps" / "ubuntu2404_packages.txt").is_file()
+        assert (expected_path / "deps" / "ubuntu2404_optional_packages.txt").is_file()
         assert (expected_path / "test").is_dir()
         assert (expected_path / "test" / "goss.yaml").is_file()
 
@@ -528,13 +528,13 @@ class TestImage:
 
         # Check that the version files were updated
         assert subpathed_path.exists() and subpathed_path.is_dir()
-        assert (subpathed_path / "Containerfile.ubuntu2204.std").is_file()
-        assert (subpathed_path / "Containerfile.ubuntu2204.min").is_file()
-        assert 'ARG IMAGE_VERSION="1.0.1"' in (subpathed_path / "Containerfile.ubuntu2204.std").read_text()
-        assert 'ARG IMAGE_VERSION="1.0.1"' in (subpathed_path / "Containerfile.ubuntu2204.min").read_text()
+        assert (subpathed_path / "Containerfile.ubuntu2404.std").is_file()
+        assert (subpathed_path / "Containerfile.ubuntu2404.min").is_file()
+        assert 'ARG IMAGE_VERSION="1.0.1"' in (subpathed_path / "Containerfile.ubuntu2404.std").read_text()
+        assert 'ARG IMAGE_VERSION="1.0.1"' in (subpathed_path / "Containerfile.ubuntu2404.min").read_text()
         assert (subpathed_path / "deps").is_dir()
-        assert (subpathed_path / "deps" / "ubuntu2204_packages.txt").is_file()
-        assert (subpathed_path / "deps" / "ubuntu2204_optional_packages.txt").is_file()
+        assert (subpathed_path / "deps" / "ubuntu2404_packages.txt").is_file()
+        assert (subpathed_path / "deps" / "ubuntu2404_optional_packages.txt").is_file()
         assert (subpathed_path / "test").is_dir()
         assert (subpathed_path / "test" / "goss.yaml").is_file()
 
@@ -566,13 +566,13 @@ class TestImage:
 
         # Check that the version files were updated
         assert subpathed_path.exists() and subpathed_path.is_dir()
-        assert (subpathed_path / "Containerfile.ubuntu2204.std").is_file()
-        assert (subpathed_path / "Containerfile.ubuntu2204.min").is_file()
-        assert 'ARG IMAGE_VERSION="1.0.1"' in (subpathed_path / "Containerfile.ubuntu2204.std").read_text()
-        assert 'ARG IMAGE_VERSION="1.0.1"' in (subpathed_path / "Containerfile.ubuntu2204.min").read_text()
+        assert (subpathed_path / "Containerfile.ubuntu2404.std").is_file()
+        assert (subpathed_path / "Containerfile.ubuntu2404.min").is_file()
+        assert 'ARG IMAGE_VERSION="1.0.1"' in (subpathed_path / "Containerfile.ubuntu2404.std").read_text()
+        assert 'ARG IMAGE_VERSION="1.0.1"' in (subpathed_path / "Containerfile.ubuntu2404.min").read_text()
         assert (subpathed_path / "deps").is_dir()
-        assert (subpathed_path / "deps" / "ubuntu2204_packages.txt").is_file()
-        assert (subpathed_path / "deps" / "ubuntu2204_optional_packages.txt").is_file()
+        assert (subpathed_path / "deps" / "ubuntu2404_packages.txt").is_file()
+        assert (subpathed_path / "deps" / "ubuntu2404_optional_packages.txt").is_file()
         assert (subpathed_path / "test").is_dir()
         assert (subpathed_path / "test" / "goss.yaml").is_file()
 
@@ -706,7 +706,7 @@ class TestImage:
                         "product": "workbench",
                         "channel": "daily",
                         "os": [
-                            {"name": "Ubuntu 22.04", "primary": True},
+                            {"name": "Ubuntu 24.04", "primary": True},
                         ],
                     },
                 ],
@@ -723,7 +723,7 @@ class TestImage:
         assert i.get_version(channel_version).ephemeral
         assert i.get_version(channel_version).isDevelopmentVersion
         assert len(i.get_version(channel_version).os) == 1
-        assert i.get_version(channel_version).os[0].name == "Ubuntu 22.04"
+        assert i.get_version(channel_version).os[0].name == "Ubuntu 24.04"
         assert str(i.get_version(channel_version).os[0].artifactDownloadURL) == channel_url
 
     def test_load_dev_versions_collapses_duplicate_channels(self):
@@ -745,13 +745,13 @@ class TestImage:
                         "sourceType": "stream",
                         "product": "workbench",
                         "channel": "daily",
-                        "os": [{"name": "Ubuntu 22.04", "primary": True}],
+                        "os": [{"name": "Ubuntu 24.04", "primary": True}],
                     },
                     {
                         "sourceType": "stream",
                         "product": "workbench",
                         "channel": "preview",
-                        "os": [{"name": "Ubuntu 22.04", "primary": True}],
+                        "os": [{"name": "Ubuntu 24.04", "primary": True}],
                     },
                 ],
             )
@@ -795,13 +795,13 @@ class TestImage:
                         "sourceType": "stream",
                         "product": "workbench",
                         "channel": "daily",
-                        "os": [{"name": "Ubuntu 22.04", "primary": True}],
+                        "os": [{"name": "Ubuntu 24.04", "primary": True}],
                     },
                     {
                         "sourceType": "stream",
                         "product": "workbench",
                         "channel": "preview",
-                        "os": [{"name": "Ubuntu 22.04", "primary": True}],
+                        "os": [{"name": "Ubuntu 24.04", "primary": True}],
                     },
                 ],
             )
@@ -827,7 +827,7 @@ class TestImage:
         new_version = ImageVersion(
             name="2.0.0",
             subpath=".dev-2.0.0",
-            os=[{"name": "Ubuntu 22.04", "primary": True}],
+            os=[{"name": "Ubuntu 24.04", "primary": True}],
             ephemeral=True,
             isDevelopmentVersion=True,
         )
@@ -842,11 +842,11 @@ class TestImage:
 
         expected_path = context / "test-image" / ".dev-2.0.0"
         assert expected_path.exists() and expected_path.is_dir()
-        assert (expected_path / "Containerfile.ubuntu2204.min").is_file()
-        assert (expected_path / "Containerfile.ubuntu2204.std").is_file()
+        assert (expected_path / "Containerfile.ubuntu2404.min").is_file()
+        assert (expected_path / "Containerfile.ubuntu2404.std").is_file()
         assert (expected_path / "deps").is_dir()
-        assert (expected_path / "deps" / "ubuntu2204_packages.txt").is_file()
-        assert (expected_path / "deps" / "ubuntu2204_optional_packages.txt").is_file()
+        assert (expected_path / "deps" / "ubuntu2404_packages.txt").is_file()
+        assert (expected_path / "deps" / "ubuntu2404_optional_packages.txt").is_file()
         assert (expected_path / "test").is_dir()
         assert (expected_path / "test" / "goss.yaml").is_file()
 
@@ -860,7 +860,7 @@ class TestImage:
         new_version = ImageVersion(
             name="2.0.0",
             subpath=".dev-2.0.0",
-            os=[{"name": "Ubuntu 22.04", "primary": True}],
+            os=[{"name": "Ubuntu 24.04", "primary": True}],
             ephemeral=True,
             isDevelopmentVersion=True,
         )
@@ -875,11 +875,11 @@ class TestImage:
 
         expected_path = context / "test-image" / ".dev-2.0.0"
         assert expected_path.exists() and expected_path.is_dir()
-        assert (expected_path / "Containerfile.ubuntu2204.min").is_file()
-        assert (expected_path / "Containerfile.ubuntu2204.std").is_file()
+        assert (expected_path / "Containerfile.ubuntu2404.min").is_file()
+        assert (expected_path / "Containerfile.ubuntu2404.std").is_file()
         assert (expected_path / "deps").is_dir()
-        assert (expected_path / "deps" / "ubuntu2204_packages.txt").is_file()
-        assert (expected_path / "deps" / "ubuntu2204_optional_packages.txt").is_file()
+        assert (expected_path / "deps" / "ubuntu2404_packages.txt").is_file()
+        assert (expected_path / "deps" / "ubuntu2404_optional_packages.txt").is_file()
         assert (expected_path / "test").is_dir()
         assert (expected_path / "test" / "goss.yaml").is_file()
 

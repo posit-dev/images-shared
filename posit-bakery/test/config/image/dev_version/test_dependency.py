@@ -17,7 +17,7 @@ pytestmark = [
 ]
 
 _UBUNTU_24_OS = {"name": "Ubuntu 24.04", "primary": True}
-_UBUNTU_22_OS = {"name": "Ubuntu 22.04"}
+_UBUNTU_26_OS = {"name": "Ubuntu 26.04"}
 
 
 def _mock_parent():
@@ -114,7 +114,7 @@ class TestValidation:
                 dependency="positron",
                 os=[
                     {"name": "Ubuntu 24.04", "primary": True},
-                    {"name": "Ubuntu 22.04", "primary": True},
+                    {"name": "Ubuntu 26.04", "primary": True},
                 ],
             )
 
@@ -163,7 +163,7 @@ class TestUrlHandling:
         dev = ImageDevelopmentVersionFromDependency(
             dependency="positron",
             prerelease=True,
-            os=[_UBUNTU_24_OS, _UBUNTU_22_OS],
+            os=[_UBUNTU_24_OS, _UBUNTU_26_OS],
         )
         resolved = dev._resolve_os_urls()
         assert len(resolved) == 2
@@ -174,11 +174,11 @@ class TestUrlHandling:
         dev = ImageDevelopmentVersionFromDependency(
             dependency="positron",
             prerelease=True,
-            os=[_UBUNTU_24_OS, _UBUNTU_22_OS],
+            os=[_UBUNTU_24_OS, _UBUNTU_26_OS],
         )
         resolved = dev._resolve_os_urls()
         names = {o.name for o in resolved}
-        assert names == {"Ubuntu 24.04", "Ubuntu 22.04"}
+        assert names == {"Ubuntu 24.04", "Ubuntu 26.04"}
 
 
 class TestOsHandling:
@@ -197,7 +197,7 @@ class TestOsHandling:
     def test_no_primary_os_logs_warning(self, caplog):
         ImageDevelopmentVersionFromDependency(
             dependency="positron",
-            os=[{"name": "Ubuntu 24.04"}, {"name": "Ubuntu 22.04"}],
+            os=[{"name": "Ubuntu 24.04"}, {"name": "Ubuntu 26.04"}],
         )
         assert "No OS marked as primary" in caplog.text
 
@@ -352,10 +352,10 @@ class TestAsImageVersion:
             parent=_mock_parent(),
             dependency="positron",
             prerelease=True,
-            os=[_UBUNTU_24_OS, _UBUNTU_22_OS],
+            os=[_UBUNTU_24_OS, _UBUNTU_26_OS],
         )
         iv = dev.as_image_version()
-        assert {o.name for o in iv.os} == {"Ubuntu 24.04", "Ubuntu 22.04"}
+        assert {o.name for o in iv.os} == {"Ubuntu 24.04", "Ubuntu 26.04"}
 
     def test_is_ephemeral(self, patch_requests_get):
         dev = ImageDevelopmentVersionFromDependency(

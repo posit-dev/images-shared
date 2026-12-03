@@ -15,8 +15,8 @@ Feature: dgoss run
         * the stderr output includes:
             | Tests completed |
         * the context includes files:
-            | results/dgoss/test-image/test-image-1-0-0-minimal-ubuntu-22-04.json  |
-            | results/dgoss/test-image/test-image-1-0-0-standard-ubuntu-22-04.json |
+            | results/dgoss/test-image/test-image-1-0-0-minimal-ubuntu-24-04.json  |
+            | results/dgoss/test-image/test-image-1-0-0-standard-ubuntu-24-04.json |
         * the basic images are removed
 
     @image_build
@@ -33,8 +33,8 @@ Feature: dgoss run
         * the stderr output includes:
             | Tests completed |
         * the context includes files:
-            | results/dgoss/test-image/test-image-1-0-0-minimal-ubuntu-22-04.json  |
-            | results/dgoss/test-image/test-image-1-0-0-standard-ubuntu-22-04.json |
+            | results/dgoss/test-image/test-image-1-0-0-minimal-ubuntu-24-04.json  |
+            | results/dgoss/test-image/test-image-1-0-0-standard-ubuntu-24-04.json |
         * the with-macros images are removed
 
     @image_build

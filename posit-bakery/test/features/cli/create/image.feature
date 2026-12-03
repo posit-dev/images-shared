@@ -10,7 +10,7 @@ Feature: create image
         Then The command succeeds
         * the image "brand-new-image" exists
         * the default templates exist
-        * the default base image is "docker.io/library/ubuntu:22.04"
+        * the default base image is "docker.io/library/ubuntu:24.04"
         * the stderr output includes:
             | Successfully created image |
             | 'brand-new-image' |
@@ -40,7 +40,7 @@ Feature: create image
         Then The command succeeds
         * the image "new-image" exists in the "new/image" subpath
         * the default templates exist in the "new/image" subpath
-        * the default base image is "docker.io/library/ubuntu:22.04" in the "new/image" subpath
+        * the default base image is "docker.io/library/ubuntu:24.04" in the "new/image" subpath
         * the stderr output includes:
             | Successfully created image |
             | 'new-image' |

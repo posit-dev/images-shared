@@ -37,7 +37,7 @@ REGEX_FULL_IMAGE_TAG_PATTERN = (
 )
 REGEX_IMAGE_TAG_SUFFIX_ALLOWED_CHARACTERS_PATTERN = r"[^a-zA-Z0-9_\-.]"
 
-DEFAULT_BASE_IMAGE = "docker.io/library/ubuntu:22.04"
+DEFAULT_BASE_IMAGE = "docker.io/library/ubuntu:24.04"
 POSIT_LABEL_PREFIX = "co.posit.image"
 OCI_LABEL_PREFIX = "org.opencontainers.image"
 

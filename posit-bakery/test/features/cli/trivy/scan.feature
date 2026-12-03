@@ -13,8 +13,8 @@ Feature: trivy
         When I execute the command
         Then The command succeeds
         * the context includes files:
-            | results/trivy/test-image/test-image-1-0-0-minimal-ubuntu-22-04.sarif |
-            | results/trivy/test-image/test-image-1-0-0-standard-ubuntu-22-04.sarif |
+            | results/trivy/test-image/test-image-1-0-0-minimal-ubuntu-24-04.sarif |
+            | results/trivy/test-image/test-image-1-0-0-standard-ubuntu-24-04.sarif |
         * the basic images are removed
 
     Scenario: Running trivy scan with no matching targets fails

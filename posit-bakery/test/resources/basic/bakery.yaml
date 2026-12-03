@@ -22,7 +22,7 @@ images:
       - name: 1.0.0
         latest: true
         os:
-          - name: Ubuntu 22.04
+          - name: Ubuntu 24.04
             primary: true
     variants:
       - name: "Minimal"

@@ -1,5 +1,5 @@
-FROM docker.io/library/ubuntu:22.04
-LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:22.04"
+FROM docker.io/library/ubuntu:24.04
+LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:24.04"
 
 ### ARG declarations ###
 ARG DEBIAN_FRONTEND=noninteractive
@@ -27,8 +27,8 @@ ENV LANG=en_US.UTF-8
 ENV LANGUAGE=en_US:en
 ENV LC_ALL=en_US.UTF-8
 
-COPY test-image/1.0.0/deps/ubuntu2204_packages.txt /tmp/ubuntu2204_packages.txt
+COPY test-image/1.0.0/deps/ubuntu2404_packages.txt /tmp/ubuntu2404_packages.txt
 RUN apt-get update -yqq && \
-    test -f /tmp/ubuntu2204_packages.txt && sed 's/#.*//' /tmp/ubuntu2204_packages.txt | xargs -r apt-get install -yqq --no-install-recommends && \
+    test -f /tmp/ubuntu2404_packages.txt && sed 's/#.*//' /tmp/ubuntu2404_packages.txt | xargs -r apt-get install -yqq --no-install-recommends && \
     apt-get clean -yqq && \
     rm -rf /var/lib/apt/lists/*

@@ -2,31 +2,31 @@
   "group": {
     "default": {
       "targets": [
-        "test-image-1-0-0-minimal-ubuntu-22-04",
-        "test-image-1-0-0-standard-ubuntu-22-04"
+        "test-image-1-0-0-minimal-ubuntu-24-04",
+        "test-image-1-0-0-standard-ubuntu-24-04"
       ]
     },
     "test-image": {
       "targets": [
-        "test-image-1-0-0-minimal-ubuntu-22-04",
-        "test-image-1-0-0-standard-ubuntu-22-04"
+        "test-image-1-0-0-minimal-ubuntu-24-04",
+        "test-image-1-0-0-standard-ubuntu-24-04"
       ]
     },
     "Minimal": {
       "targets": [
-        "test-image-1-0-0-minimal-ubuntu-22-04"
+        "test-image-1-0-0-minimal-ubuntu-24-04"
       ]
     },
     "Standard": {
       "targets": [
-        "test-image-1-0-0-standard-ubuntu-22-04"
+        "test-image-1-0-0-standard-ubuntu-24-04"
       ]
     }
   },
   "target": {
-    "test-image-1-0-0-minimal-ubuntu-22-04": {
+    "test-image-1-0-0-minimal-ubuntu-24-04": {
       "context": ".",
-      "dockerfile": "test-image/1.0.0/Containerfile.ubuntu2204.min",
+      "dockerfile": "test-image/1.0.0/Containerfile.ubuntu2404.min",
       "labels": {
         "org.opencontainers.image.created": "2025-01-01T00:00:00+00:00",
         "org.opencontainers.image.source": "https://github.com/posit-dev/images-shared",
@@ -40,26 +40,26 @@
         "co.posit.image.version": "1.0.0",
         "co.posit.image.revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "co.posit.image.variant": "Minimal",
-        "co.posit.image.os": "Ubuntu 22.04"
+        "co.posit.image.os": "Ubuntu 24.04"
       },
       "tags": [
         "docker.io/posit/test-image:1.0.0-min",
-        "docker.io/posit/test-image:1.0.0-ubuntu-22.04-min",
+        "docker.io/posit/test-image:1.0.0-ubuntu-24.04-min",
         "docker.io/posit/test-image:min",
-        "docker.io/posit/test-image:ubuntu-22.04-min",
+        "docker.io/posit/test-image:ubuntu-24.04-min",
         "ghcr.io/posit-dev/test-image:1.0.0-min",
-        "ghcr.io/posit-dev/test-image:1.0.0-ubuntu-22.04-min",
+        "ghcr.io/posit-dev/test-image:1.0.0-ubuntu-24.04-min",
         "ghcr.io/posit-dev/test-image:min",
-        "ghcr.io/posit-dev/test-image:ubuntu-22.04-min"
+        "ghcr.io/posit-dev/test-image:ubuntu-24.04-min"
       ],
       "args": {},
       "platforms": [
         "linux/amd64"
       ]
     },
-    "test-image-1-0-0-standard-ubuntu-22-04": {
+    "test-image-1-0-0-standard-ubuntu-24-04": {
       "context": ".",
-      "dockerfile": "test-image/1.0.0/Containerfile.ubuntu2204.std",
+      "dockerfile": "test-image/1.0.0/Containerfile.ubuntu2404.std",
       "labels": {
         "org.opencontainers.image.created": "2025-01-01T00:00:00+00:00",
         "org.opencontainers.image.source": "https://github.com/posit-dev/images-shared",
@@ -73,25 +73,25 @@
         "co.posit.image.version": "1.0.0",
         "co.posit.image.revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "co.posit.image.variant": "Standard",
-        "co.posit.image.os": "Ubuntu 22.04"
+        "co.posit.image.os": "Ubuntu 24.04"
       },
       "tags": [
         "docker.io/posit/test-image:1.0.0",
         "docker.io/posit/test-image:1.0.0-std",
-        "docker.io/posit/test-image:1.0.0-ubuntu-22.04",
-        "docker.io/posit/test-image:1.0.0-ubuntu-22.04-std",
+        "docker.io/posit/test-image:1.0.0-ubuntu-24.04",
+        "docker.io/posit/test-image:1.0.0-ubuntu-24.04-std",
         "docker.io/posit/test-image:latest",
         "docker.io/posit/test-image:std",
-        "docker.io/posit/test-image:ubuntu-22.04",
-        "docker.io/posit/test-image:ubuntu-22.04-std",
+        "docker.io/posit/test-image:ubuntu-24.04",
+        "docker.io/posit/test-image:ubuntu-24.04-std",
         "ghcr.io/posit-dev/test-image:1.0.0",
         "ghcr.io/posit-dev/test-image:1.0.0-std",
-        "ghcr.io/posit-dev/test-image:1.0.0-ubuntu-22.04",
-        "ghcr.io/posit-dev/test-image:1.0.0-ubuntu-22.04-std",
+        "ghcr.io/posit-dev/test-image:1.0.0-ubuntu-24.04",
+        "ghcr.io/posit-dev/test-image:1.0.0-ubuntu-24.04-std",
         "ghcr.io/posit-dev/test-image:latest",
         "ghcr.io/posit-dev/test-image:std",
-        "ghcr.io/posit-dev/test-image:ubuntu-22.04",
-        "ghcr.io/posit-dev/test-image:ubuntu-22.04-std"
+        "ghcr.io/posit-dev/test-image:ubuntu-24.04",
+        "ghcr.io/posit-dev/test-image:ubuntu-24.04-std"
       ],
       "args": {},
       "platforms": [

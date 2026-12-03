@@ -149,7 +149,7 @@ class TestBakeryConfigDocument:
         context = get_tmpcontext(suite)
         assert not (context / "new-image").is_dir()
         d = BakeryConfigDocument(base_path=context, repository={"url": "https://example.com/repo"})
-        d.create_image_files_template(context / "new-image", "new-image", "ubuntu:22.04")
+        d.create_image_files_template(context / "new-image", "new-image", "ubuntu:24.04")
         assert (context / "new-image").is_dir()
         assert (context / "new-image" / "template" / "Containerfile.jinja2").exists()
         assert (context / "new-image" / "template" / "deps").is_dir()
@@ -1149,61 +1149,61 @@ class TestBakeryConfig:
                 subpath: '2.0'
                 latest: true
                 os:
-                  - name: Ubuntu 22.04
+                  - name: Ubuntu 24.04
                     primary: true
         """),
             VERSION_INDENT,
         )
         assert expected_yaml in (context / "bakery.yaml").read_text()
         assert (context / "test-image" / "2.0").is_dir()
-        assert (context / "test-image" / "2.0" / "Containerfile.ubuntu2204.min").is_file()
+        assert (context / "test-image" / "2.0" / "Containerfile.ubuntu2404.min").is_file()
         expected_min_containerfile = textwrap.dedent("""\
-        FROM docker.io/library/ubuntu:22.04
-        LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:22.04"
+        FROM docker.io/library/ubuntu:24.04
+        LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:24.04"
 
         ### ARG declarations ###
         ARG DEBIAN_FRONTEND=noninteractive
         ARG IMAGE_VERSION="2.0.0"
 
         ### Install Apt Packages ###
-        COPY test-image/2.0/deps/ubuntu2204_packages.txt /tmp/ubuntu2204_packages.txt
+        COPY test-image/2.0/deps/ubuntu2404_packages.txt /tmp/ubuntu2404_packages.txt
         RUN apt-get update -yqq && \\
-            apt-get install -yqq --no-install-recommends $(cat /tmp/ubuntu2204_packages.txt) && \\
-            rm -f /tmp/ubuntu2204_packages.txt && \\
+            apt-get install -yqq --no-install-recommends $(cat /tmp/ubuntu2404_packages.txt) && \\
+            rm -f /tmp/ubuntu2404_packages.txt && \\
             apt-get clean -yqq && \\
             rm -rf /var/lib/apt/lists/*
         """)
         assert (
-            expected_min_containerfile == (context / "test-image" / "2.0" / "Containerfile.ubuntu2204.min").read_text()
+            expected_min_containerfile == (context / "test-image" / "2.0" / "Containerfile.ubuntu2404.min").read_text()
         )
-        assert (context / "test-image" / "2.0" / "Containerfile.ubuntu2204.std").is_file()
+        assert (context / "test-image" / "2.0" / "Containerfile.ubuntu2404.std").is_file()
         expected_std_containerfile = textwrap.dedent("""\
-        FROM docker.io/library/ubuntu:22.04
-        LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:22.04"
+        FROM docker.io/library/ubuntu:24.04
+        LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:24.04"
 
         ### ARG declarations ###
         ARG DEBIAN_FRONTEND=noninteractive
         ARG IMAGE_VERSION="2.0.0"
 
         ### Install Apt Packages ###
-        COPY test-image/2.0/deps/ubuntu2204_packages.txt /tmp/ubuntu2204_packages.txt
+        COPY test-image/2.0/deps/ubuntu2404_packages.txt /tmp/ubuntu2404_packages.txt
         RUN apt-get update -yqq && \\
-            apt-get install -yqq --no-install-recommends $(cat /tmp/ubuntu2204_packages.txt) && \\
-            rm -f /tmp/ubuntu2204_packages.txt && \\
+            apt-get install -yqq --no-install-recommends $(cat /tmp/ubuntu2404_packages.txt) && \\
+            rm -f /tmp/ubuntu2404_packages.txt && \\
             apt-get clean -yqq && \\
             rm -rf /var/lib/apt/lists/*
-        COPY test-image/2.0/deps/ubuntu2204_optional_packages.txt /tmp/ubuntu2204_optional_packages.txt
+        COPY test-image/2.0/deps/ubuntu2404_optional_packages.txt /tmp/ubuntu2404_optional_packages.txt
         RUN apt-get update -yqq && \\
-            apt-get install -yqq --no-install-recommends $(cat /tmp/ubuntu2204_optional_packages.txt) && \\
-            rm -f /tmp/ubuntu2204_optional_packages.txt && \\
+            apt-get install -yqq --no-install-recommends $(cat /tmp/ubuntu2404_optional_packages.txt) && \\
+            rm -f /tmp/ubuntu2404_optional_packages.txt && \\
             apt-get clean -yqq && \\
             rm -rf /var/lib/apt/lists/*
         """)
         assert (
-            expected_std_containerfile == (context / "test-image" / "2.0" / "Containerfile.ubuntu2204.std").read_text()
+            expected_std_containerfile == (context / "test-image" / "2.0" / "Containerfile.ubuntu2404.std").read_text()
         )
         assert (context / "test-image" / "2.0" / "deps").is_dir()
-        assert (context / "test-image" / "2.0" / "deps" / "ubuntu2204_packages.txt").is_file()
+        assert (context / "test-image" / "2.0" / "deps" / "ubuntu2404_packages.txt").is_file()
         assert (context / "test-image" / "2.0" / "test").is_dir()
         assert (context / "test-image" / "2.0" / "test" / "goss.yaml").is_file()
 
@@ -1226,7 +1226,7 @@ class TestBakeryConfig:
               - name: 1.0.0
                 latest: true
                 os:
-                  - name: Ubuntu 22.04
+                  - name: Ubuntu 24.04
                     primary: true
         """),
             VERSION_INDENT,
@@ -1239,7 +1239,7 @@ class TestBakeryConfig:
               - name: 2.0.0
                 subpath: '2.0'
                 os:
-                  - name: Ubuntu 22.04
+                  - name: Ubuntu 24.04
                     primary: true
         """),
             VERSION_INDENT,
@@ -1269,7 +1269,7 @@ class TestBakeryConfig:
               - name: 1.0.0
                 latest: true
                 os:
-                  - name: Ubuntu 22.04
+                  - name: Ubuntu 24.04
                     primary: true
         """),
             VERSION_INDENT,
@@ -1280,7 +1280,7 @@ class TestBakeryConfig:
               - name: 1.0.1
                 latest: true
                 os:
-                  - name: Ubuntu 22.04
+                  - name: Ubuntu 24.04
                     primary: true
         """),
             VERSION_INDENT,
@@ -1288,56 +1288,56 @@ class TestBakeryConfig:
         assert expected_yaml in (context / "bakery.yaml").read_text()
 
         # Check that the files have been rendered correctly.
-        assert (context / "test-image" / "1.0.1" / "Containerfile.ubuntu2204.min").is_file()
+        assert (context / "test-image" / "1.0.1" / "Containerfile.ubuntu2404.min").is_file()
         expected_min_containerfile = textwrap.dedent("""\
-        FROM docker.io/library/ubuntu:22.04
-        LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:22.04"
+        FROM docker.io/library/ubuntu:24.04
+        LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:24.04"
 
         ### ARG declarations ###
         ARG DEBIAN_FRONTEND=noninteractive
         ARG IMAGE_VERSION="1.0.1"
 
         ### Install Apt Packages ###
-        COPY test-image/1.0.1/deps/ubuntu2204_packages.txt /tmp/ubuntu2204_packages.txt
+        COPY test-image/1.0.1/deps/ubuntu2404_packages.txt /tmp/ubuntu2404_packages.txt
         RUN apt-get update -yqq && \\
-            apt-get install -yqq --no-install-recommends $(cat /tmp/ubuntu2204_packages.txt) && \\
-            rm -f /tmp/ubuntu2204_packages.txt && \\
+            apt-get install -yqq --no-install-recommends $(cat /tmp/ubuntu2404_packages.txt) && \\
+            rm -f /tmp/ubuntu2404_packages.txt && \\
             apt-get clean -yqq && \\
             rm -rf /var/lib/apt/lists/*
         """)
         assert (
             expected_min_containerfile
-            == (context / "test-image" / "1.0.1" / "Containerfile.ubuntu2204.min").read_text()
+            == (context / "test-image" / "1.0.1" / "Containerfile.ubuntu2404.min").read_text()
         )
-        assert (context / "test-image" / "1.0.1" / "Containerfile.ubuntu2204.std").is_file()
+        assert (context / "test-image" / "1.0.1" / "Containerfile.ubuntu2404.std").is_file()
         expected_std_containerfile = textwrap.dedent("""\
-        FROM docker.io/library/ubuntu:22.04
-        LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:22.04"
+        FROM docker.io/library/ubuntu:24.04
+        LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:24.04"
 
         ### ARG declarations ###
         ARG DEBIAN_FRONTEND=noninteractive
         ARG IMAGE_VERSION="1.0.1"
 
         ### Install Apt Packages ###
-        COPY test-image/1.0.1/deps/ubuntu2204_packages.txt /tmp/ubuntu2204_packages.txt
+        COPY test-image/1.0.1/deps/ubuntu2404_packages.txt /tmp/ubuntu2404_packages.txt
         RUN apt-get update -yqq && \\
-            apt-get install -yqq --no-install-recommends $(cat /tmp/ubuntu2204_packages.txt) && \\
-            rm -f /tmp/ubuntu2204_packages.txt && \\
+            apt-get install -yqq --no-install-recommends $(cat /tmp/ubuntu2404_packages.txt) && \\
+            rm -f /tmp/ubuntu2404_packages.txt && \\
             apt-get clean -yqq && \\
             rm -rf /var/lib/apt/lists/*
-        COPY test-image/1.0.1/deps/ubuntu2204_optional_packages.txt /tmp/ubuntu2204_optional_packages.txt
+        COPY test-image/1.0.1/deps/ubuntu2404_optional_packages.txt /tmp/ubuntu2404_optional_packages.txt
         RUN apt-get update -yqq && \\
-            apt-get install -yqq --no-install-recommends $(cat /tmp/ubuntu2204_optional_packages.txt) && \\
-            rm -f /tmp/ubuntu2204_optional_packages.txt && \\
+            apt-get install -yqq --no-install-recommends $(cat /tmp/ubuntu2404_optional_packages.txt) && \\
+            rm -f /tmp/ubuntu2404_optional_packages.txt && \\
             apt-get clean -yqq && \\
             rm -rf /var/lib/apt/lists/*
         """)
         assert (
             expected_std_containerfile
-            == (context / "test-image" / "1.0.1" / "Containerfile.ubuntu2204.std").read_text()
+            == (context / "test-image" / "1.0.1" / "Containerfile.ubuntu2404.std").read_text()
         )
         assert (context / "test-image" / "1.0.1" / "deps").is_dir()
-        assert (context / "test-image" / "1.0.1" / "deps" / "ubuntu2204_packages.txt").is_file()
+        assert (context / "test-image" / "1.0.1" / "deps" / "ubuntu2404_packages.txt").is_file()
         assert (context / "test-image" / "1.0.1" / "test").is_dir()
         assert (context / "test-image" / "1.0.1" / "test" / "goss.yaml").is_file()
 
@@ -1364,7 +1364,7 @@ class TestBakeryConfig:
               - name: 1.0.0
                 latest: true
                 os:
-                  - name: Ubuntu 22.04
+                  - name: Ubuntu 24.04
                     primary: true
                 dependencies:
                   - dependency: R
@@ -1382,7 +1382,7 @@ class TestBakeryConfig:
               - name: 1.0.1
                 latest: true
                 os:
-                  - name: Ubuntu 22.04
+                  - name: Ubuntu 24.04
                     primary: true
                 dependencies:
                   - dependency: R
@@ -1397,10 +1397,10 @@ class TestBakeryConfig:
         assert expected_yaml in (context / "bakery.yaml").read_text()
 
         # Check that the files have been rendered correctly.
-        assert (context / "test-image" / "1.0.1" / "Containerfile.ubuntu2204.min").is_file()
+        assert (context / "test-image" / "1.0.1" / "Containerfile.ubuntu2404.min").is_file()
         expected_min_containerfile = textwrap.dedent("""\
-            FROM docker.io/library/ubuntu:22.04
-            LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:22.04"
+            FROM docker.io/library/ubuntu:24.04
+            LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:24.04"
 
             ### ARG declarations ###
             ARG DEBIAN_FRONTEND=noninteractive
@@ -1428,17 +1428,17 @@ class TestBakeryConfig:
             ENV LANGUAGE=en_US:en
             ENV LC_ALL=en_US.UTF-8
 
-            COPY test-image/1.0.1/deps/ubuntu2204_packages.txt /tmp/ubuntu2204_packages.txt
+            COPY test-image/1.0.1/deps/ubuntu2404_packages.txt /tmp/ubuntu2404_packages.txt
             RUN apt-get update -yqq && \\
-                test -f /tmp/ubuntu2204_packages.txt && sed 's/#.*//' /tmp/ubuntu2204_packages.txt | xargs -r apt-get install -yqq --no-install-recommends && \\
+                test -f /tmp/ubuntu2404_packages.txt && sed 's/#.*//' /tmp/ubuntu2404_packages.txt | xargs -r apt-get install -yqq --no-install-recommends && \\
                 apt-get clean -yqq && \\
                 rm -rf /var/lib/apt/lists/*
         """)
         assert (
             expected_min_containerfile
-            == (context / "test-image" / "1.0.1" / "Containerfile.ubuntu2204.min").read_text()
+            == (context / "test-image" / "1.0.1" / "Containerfile.ubuntu2404.min").read_text()
         )
-        assert (context / "test-image" / "1.0.1" / "Containerfile.ubuntu2204.std").is_file()
+        assert (context / "test-image" / "1.0.1" / "Containerfile.ubuntu2404.std").is_file()
         expected_std_containerfile = textwrap.dedent("""\
             # Build Python using uv in a separate stage
             FROM ghcr.io/astral-sh/uv:debian-slim AS python-builder
@@ -1450,8 +1450,8 @@ class TestBakeryConfig:
             RUN mv /opt/python/cpython-3.13.7-linux-*/ /opt/python/3.13.7
 
 
-            FROM docker.io/library/ubuntu:22.04
-            LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:22.04"
+            FROM docker.io/library/ubuntu:24.04
+            LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:24.04"
 
             ### ARG declarations ###
             ARG DEBIAN_FRONTEND=noninteractive
@@ -1479,15 +1479,15 @@ class TestBakeryConfig:
             ENV LANGUAGE=en_US:en
             ENV LC_ALL=en_US.UTF-8
 
-            COPY test-image/1.0.1/deps/ubuntu2204_packages.txt /tmp/ubuntu2204_packages.txt
+            COPY test-image/1.0.1/deps/ubuntu2404_packages.txt /tmp/ubuntu2404_packages.txt
             RUN apt-get update -yqq && \\
-                test -f /tmp/ubuntu2204_packages.txt && sed 's/#.*//' /tmp/ubuntu2204_packages.txt | xargs -r apt-get install -yqq --no-install-recommends && \\
+                test -f /tmp/ubuntu2404_packages.txt && sed 's/#.*//' /tmp/ubuntu2404_packages.txt | xargs -r apt-get install -yqq --no-install-recommends && \\
                 apt-get clean -yqq && \\
                 rm -rf /var/lib/apt/lists/*
 
-            COPY test-image/1.0.1/deps/ubuntu2204_optional_packages.txt /tmp/ubuntu2204_optional_packages.txt
+            COPY test-image/1.0.1/deps/ubuntu2404_optional_packages.txt /tmp/ubuntu2404_optional_packages.txt
             RUN apt-get update -yqq && \\
-                test -f /tmp/ubuntu2204_optional_packages.txt && sed 's/#.*//' /tmp/ubuntu2204_optional_packages.txt | xargs -r apt-get install -yqq --no-install-recommends && \\
+                test -f /tmp/ubuntu2404_optional_packages.txt && sed 's/#.*//' /tmp/ubuntu2404_optional_packages.txt | xargs -r apt-get install -yqq --no-install-recommends && \\
                 apt-get clean -yqq && \\
                 rm -rf /var/lib/apt/lists/*
 
@@ -1513,10 +1513,10 @@ class TestBakeryConfig:
         """)
         assert (
             expected_std_containerfile
-            == (context / "test-image" / "1.0.1" / "Containerfile.ubuntu2204.std").read_text()
+            == (context / "test-image" / "1.0.1" / "Containerfile.ubuntu2404.std").read_text()
         )
         assert (context / "test-image" / "1.0.1" / "deps").is_dir()
-        assert (context / "test-image" / "1.0.1" / "deps" / "ubuntu2204_packages.txt").is_file()
+        assert (context / "test-image" / "1.0.1" / "deps" / "ubuntu2404_packages.txt").is_file()
         assert (context / "test-image" / "1.0.1" / "test").is_dir()
         assert (context / "test-image" / "1.0.1" / "test" / "goss.yaml").is_file()
 
@@ -1546,7 +1546,7 @@ class TestBakeryConfig:
                 subpath: 1.0
                 latest: true
                 os:
-                  - name: Ubuntu 22.04
+                  - name: Ubuntu 24.04
                     primary: true
         """),
             VERSION_INDENT,
@@ -1558,7 +1558,7 @@ class TestBakeryConfig:
                 subpath: '1.0'
                 latest: true
                 os:
-                  - name: Ubuntu 22.04
+                  - name: Ubuntu 24.04
                     primary: true
         """),
             VERSION_INDENT,
@@ -1566,54 +1566,54 @@ class TestBakeryConfig:
         assert expected_yaml in (context / "bakery.yaml").read_text()
 
         # Check that the files have been rendered correctly.
-        assert (context / "test-image" / "1.0" / "Containerfile.ubuntu2204.min").is_file()
+        assert (context / "test-image" / "1.0" / "Containerfile.ubuntu2404.min").is_file()
         expected_min_containerfile = textwrap.dedent("""\
-        FROM docker.io/library/ubuntu:22.04
-        LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:22.04"
+        FROM docker.io/library/ubuntu:24.04
+        LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:24.04"
 
         ### ARG declarations ###
         ARG DEBIAN_FRONTEND=noninteractive
         ARG IMAGE_VERSION="1.0.1"
 
         ### Install Apt Packages ###
-        COPY test-image/1.0/deps/ubuntu2204_packages.txt /tmp/ubuntu2204_packages.txt
+        COPY test-image/1.0/deps/ubuntu2404_packages.txt /tmp/ubuntu2404_packages.txt
         RUN apt-get update -yqq && \\
-            apt-get install -yqq --no-install-recommends $(cat /tmp/ubuntu2204_packages.txt) && \\
-            rm -f /tmp/ubuntu2204_packages.txt && \\
+            apt-get install -yqq --no-install-recommends $(cat /tmp/ubuntu2404_packages.txt) && \\
+            rm -f /tmp/ubuntu2404_packages.txt && \\
             apt-get clean -yqq && \\
             rm -rf /var/lib/apt/lists/*
         """)
         assert (
-            expected_min_containerfile == (context / "test-image" / "1.0" / "Containerfile.ubuntu2204.min").read_text()
+            expected_min_containerfile == (context / "test-image" / "1.0" / "Containerfile.ubuntu2404.min").read_text()
         )
-        assert (context / "test-image" / "1.0" / "Containerfile.ubuntu2204.std").is_file()
+        assert (context / "test-image" / "1.0" / "Containerfile.ubuntu2404.std").is_file()
         expected_std_containerfile = textwrap.dedent("""\
-        FROM docker.io/library/ubuntu:22.04
-        LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:22.04"
+        FROM docker.io/library/ubuntu:24.04
+        LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:24.04"
 
         ### ARG declarations ###
         ARG DEBIAN_FRONTEND=noninteractive
         ARG IMAGE_VERSION="1.0.1"
 
         ### Install Apt Packages ###
-        COPY test-image/1.0/deps/ubuntu2204_packages.txt /tmp/ubuntu2204_packages.txt
+        COPY test-image/1.0/deps/ubuntu2404_packages.txt /tmp/ubuntu2404_packages.txt
         RUN apt-get update -yqq && \\
-            apt-get install -yqq --no-install-recommends $(cat /tmp/ubuntu2204_packages.txt) && \\
-            rm -f /tmp/ubuntu2204_packages.txt && \\
+            apt-get install -yqq --no-install-recommends $(cat /tmp/ubuntu2404_packages.txt) && \\
+            rm -f /tmp/ubuntu2404_packages.txt && \\
             apt-get clean -yqq && \\
             rm -rf /var/lib/apt/lists/*
-        COPY test-image/1.0/deps/ubuntu2204_optional_packages.txt /tmp/ubuntu2204_optional_packages.txt
+        COPY test-image/1.0/deps/ubuntu2404_optional_packages.txt /tmp/ubuntu2404_optional_packages.txt
         RUN apt-get update -yqq && \\
-            apt-get install -yqq --no-install-recommends $(cat /tmp/ubuntu2204_optional_packages.txt) && \\
-            rm -f /tmp/ubuntu2204_optional_packages.txt && \\
+            apt-get install -yqq --no-install-recommends $(cat /tmp/ubuntu2404_optional_packages.txt) && \\
+            rm -f /tmp/ubuntu2404_optional_packages.txt && \\
             apt-get clean -yqq && \\
             rm -rf /var/lib/apt/lists/*
         """)
         assert (
-            expected_std_containerfile == (context / "test-image" / "1.0" / "Containerfile.ubuntu2204.std").read_text()
+            expected_std_containerfile == (context / "test-image" / "1.0" / "Containerfile.ubuntu2404.std").read_text()
         )
         assert (context / "test-image" / "1.0" / "deps").is_dir()
-        assert (context / "test-image" / "1.0" / "deps" / "ubuntu2204_packages.txt").is_file()
+        assert (context / "test-image" / "1.0" / "deps" / "ubuntu2404_packages.txt").is_file()
         assert (context / "test-image" / "1.0" / "test").is_dir()
         assert (context / "test-image" / "1.0" / "test" / "goss.yaml").is_file()
 
@@ -1909,8 +1909,8 @@ class TestBakeryConfig:
         version = image.versions[0]
 
         # Modify a file to ensure it gets overwritten
-        (version.path / "Containerfile.ubuntu2204.min").write_text("This is an altered file.")
-        assert "This is an altered file." in (version.path / "Containerfile.ubuntu2204.min").read_text()
+        (version.path / "Containerfile.ubuntu2404.min").write_text("This is an altered file.")
+        assert "This is an altered file." in (version.path / "Containerfile.ubuntu2404.min").read_text()
 
         config.rerender_files()
 
@@ -1955,8 +1955,8 @@ class TestBakeryConfig:
         assert version.path.exists()
         assert_directories_match(version.path / "deps", get_context("basic") / image.name / version.name / "deps")
         # Non-matching files should not be rendered
-        assert not (version.path / "Containerfile.ubuntu2204.std").exists()
-        assert not (version.path / "Containerfile.ubuntu2204.min").exists()
+        assert not (version.path / "Containerfile.ubuntu2404.std").exists()
+        assert not (version.path / "Containerfile.ubuntu2404.min").exists()
         assert not (version.path / "test").exists()
 
     def test_target_generation_matrix(self, get_tmpcontext, patch_requests_get):

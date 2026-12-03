@@ -18,7 +18,7 @@ class TestBuildMetadata:
         )
         assert (
             metadata.image_name
-            == "docker.io/posit/test-multi:1.0.0-min,docker.io/posit/test-multi:1.0.0-ubuntu-22.04-min,docker.io/posit/test-multi:min,docker.io/posit/test-multi:ubuntu-22.04-min,ghcr.io/posit-dev/test-multi:1.0.0-min,ghcr.io/posit-dev/test-multi:1.0.0-ubuntu-22.04-min,ghcr.io/posit-dev/test-multi:min,ghcr.io/posit-dev/test-multi:ubuntu-22.04-min"
+            == "docker.io/posit/test-multi:1.0.0-min,docker.io/posit/test-multi:1.0.0-ubuntu-24.04-min,docker.io/posit/test-multi:min,docker.io/posit/test-multi:ubuntu-24.04-min,ghcr.io/posit-dev/test-multi:1.0.0-min,ghcr.io/posit-dev/test-multi:1.0.0-ubuntu-24.04-min,ghcr.io/posit-dev/test-multi:min,ghcr.io/posit-dev/test-multi:ubuntu-24.04-min"
         )
 
     def test_load_multi_target_data(self, image_testdata_path):
@@ -35,13 +35,13 @@ class TestBuildMetadata:
         metadata = BuildMetadata.model_validate(data)
         expected_tags = [
             "docker.io/posit/test-multi:1.0.0-min",
-            "docker.io/posit/test-multi:1.0.0-ubuntu-22.04-min",
+            "docker.io/posit/test-multi:1.0.0-ubuntu-24.04-min",
             "docker.io/posit/test-multi:min",
-            "docker.io/posit/test-multi:ubuntu-22.04-min",
+            "docker.io/posit/test-multi:ubuntu-24.04-min",
             "ghcr.io/posit-dev/test-multi:1.0.0-min",
-            "ghcr.io/posit-dev/test-multi:1.0.0-ubuntu-22.04-min",
+            "ghcr.io/posit-dev/test-multi:1.0.0-ubuntu-24.04-min",
             "ghcr.io/posit-dev/test-multi:min",
-            "ghcr.io/posit-dev/test-multi:ubuntu-22.04-min",
+            "ghcr.io/posit-dev/test-multi:ubuntu-24.04-min",
         ]
         assert metadata.image_tags == expected_tags
 
@@ -84,7 +84,7 @@ class TestBuildMetadata:
             data = json.load(f)
 
         # multi-target.json has annotations with org.opencontainers.image.created
-        metadata = BuildMetadata.model_validate(data["test-multi-1-0-0-minimal-ubuntu-22-04"])
+        metadata = BuildMetadata.model_validate(data["test-multi-1-0-0-minimal-ubuntu-26-04"])
         expected_dt = datetime.datetime.fromisoformat("2025-11-19T16:29:33Z")
         assert metadata.created_at == expected_dt
 
@@ -139,7 +139,7 @@ class TestBuildMetadata:
             data = json.load(f)
 
         # multi-target.json has platform in container_image_descriptor
-        metadata = BuildMetadata.model_validate(data["test-multi-1-0-0-minimal-ubuntu-22-04"])
+        metadata = BuildMetadata.model_validate(data["test-multi-1-0-0-minimal-ubuntu-26-04"])
         assert metadata.platform == "linux/amd64"
 
     def test_platform_from_build_provenance_environment(self):
@@ -181,7 +181,7 @@ class TestBuildMetadata:
         with open(image_testdata_path / "multi-target.json") as f:
             data = json.load(f)
 
-        metadata = BuildMetadata.model_validate(data["test-multi-1-0-0-minimal-ubuntu-22-04"])
+        metadata = BuildMetadata.model_validate(data["test-multi-1-0-0-minimal-ubuntu-26-04"])
         assert (
             metadata.base_image_digest("ubuntu")
             == "sha256:104ae83764a5119017b8e8d6218fa0832b09df65aae7d5a6de29a85d813da2fb"
@@ -201,7 +201,7 @@ class TestBuildMetadata:
                 "buildType": "https://mobyproject.org/buildkit@v1",
                 "materials": [
                     {"uri": "pkg:docker/astral-sh/uv@debian-slim", "digest": {"sha256": "uvbuilderdigest"}},
-                    {"uri": "pkg:docker/ubuntu@22.04?platform=linux%2Famd64", "digest": {"sha256": "osdigest"}},
+                    {"uri": "pkg:docker/ubuntu@26.04?platform=linux%2Famd64", "digest": {"sha256": "osdigest"}},
                 ],
                 "invocation": None,
             },
@@ -274,7 +274,7 @@ class TestMetadataFile:
     def test_get_target_metadata_by_uid_exists(self, image_testdata_path):
         """Test get_target_metadata_by_uid returns metadata for existing UID."""
         metadata_file = MetadataFile.load(image_testdata_path / "multi-target.json")
-        metadata = metadata_file.get_target_metadata_by_uid("test-multi-1-0-0-minimal-ubuntu-22-04")
+        metadata = metadata_file.get_target_metadata_by_uid("test-multi-1-0-0-minimal-ubuntu-26-04")
 
         assert metadata is not None
         assert isinstance(metadata, BuildMetadata)
