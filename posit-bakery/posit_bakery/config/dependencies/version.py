@@ -9,6 +9,7 @@ from ruamel.yaml.scalarint import ScalarInt
 from posit_bakery.config.shared import BakeryYAMLModel
 
 
+_ROLLING_MAX = ("stable", "oldstable")
 _STRIP_PATCH_RE = re.compile(r"(\d+\.\d+)(?:\.\d+)+")
 _VERSION_SUBSTRING_RE = re.compile(r"\d+(?:\.\d+)+")
 
@@ -204,14 +205,17 @@ class VersionConstraint(BakeryYAMLModel):
 
         return self
 
+    @property
+    def has_rolling_max(self) -> bool:
+        return self.max in _ROLLING_MAX
+
     @model_validator(mode="after")
     def validate_max_min(self) -> Self:
         """Ensure that the versions constraint has valid value combinations."""
 
         if self.max is not None and self.min is not None:
-            max_version = DependencyVersion(self.max)
             min_version = DependencyVersion(self.min)
-            if min_version > max_version:
+            if not self.has_rolling_max and min_version > DependencyVersion(self.max):
                 raise ValueError("Cannot specify 'min' that is greater than 'max' in version constraint.")
 
         return self
@@ -235,7 +239,15 @@ class VersionConstraint(BakeryYAMLModel):
 
         filtered_versions = versions
 
-        if self.max is not None:
+        if self.has_rolling_max:
+            filtered_versions = self._filter_minor([v for v in versions if not v.is_prerelease])
+            if self.max == "oldstable":
+                if len(filtered_versions) < 2:
+                    raise ValueError("max: oldstable requires at least two released minor versions.")
+                filtered_versions = filtered_versions[1:]
+            elif not filtered_versions:
+                raise ValueError("max: stable requires at least one released version.")
+        elif self.max is not None:
             max_ = DependencyVersion(self.max)
             filtered_versions = [
                 v
@@ -247,6 +259,8 @@ class VersionConstraint(BakeryYAMLModel):
 
         if self.min is not None:
             min_ = DependencyVersion(self.min)
+            if self.has_rolling_max and min_ > filtered_versions[0]:
+                raise ValueError(f"min: {self.min} exceeds max: {self.max} (resolved to {filtered_versions[0]}).")
             filtered_versions = [v for v in filtered_versions if v >= min_]
 
         return filtered_versions

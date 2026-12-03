@@ -1,8 +1,8 @@
 import abc
 import typing
-from typing import Annotated, ClassVar
+from typing import Annotated, ClassVar, Self
 
-from pydantic import Field, field_validator, model_serializer, AliasChoices
+from pydantic import Field, field_validator, model_serializer, model_validator, AliasChoices
 
 from posit_bakery.config.shared import BakeryYAMLModel
 from .version import DependencyVersion, VersionConstraint
@@ -94,6 +94,13 @@ class DependencyConstraint(BuildArgNameMixin):
             description="Version constraints to apply for the dependency.",
         ),
     ]
+
+    @model_validator(mode="after")
+    def validate_rolling_max_prerelease(self) -> Self:
+        # Providers can label prereleases with version strings that look like releases.
+        if self.constraint.has_rolling_max and getattr(self, "prerelease", False):
+            raise ValueError("Cannot use 'prerelease: true' with 'max: stable' or 'max: oldstable'.")
+        return self
 
     def resolve_versions(self) -> DependencyVersions:
         """Return a list of versions that satisfy the constraints.
