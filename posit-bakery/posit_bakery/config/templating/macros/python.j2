@@ -3,6 +3,9 @@
 {%- import "link.j2" as link -%}
 
 {%- set _BUILD_ARG_NAME = "PYTHON_VERSION" -%}
+{#- Same catalog Bakery resolves Python versions from (posit_bakery/config/dependencies/const.py), so a resolved
+    version is always downloadable even when the uv in the image predates it. -#}
+{%- set _PYTHON_DOWNLOADS_JSON_URL = "https://raw.githubusercontent.com/astral-sh/uv/refs/heads/main/crates/uv-python-managed/download-metadata.json" -%}
 
 {# Declare a generic build argument for a Python version #}
 {% macro declare_build_arg(name = _BUILD_ARG_NAME, default = "") -%}
@@ -98,6 +101,66 @@ COPY --from=python-builder /opt/python /opt/python
 {%- endif %}
 {%- endmacro %}
 
+{# Installs `uv` and `uvx` into /usr/local/bin with the official standalone installer
+
+An alternative to build_stage()/copy_from_build_stage(): uv lives in the final image, so it is available to downstream
+users and to run_install_python(). The installer needs `curl` (or `wget`), `ca-certificates`, `tar` and `gzip`, e.g. from
+apt.run_setup().
+
+The installer is fetched with ADD, which BuildKit re-checks on every build. The latest installer embeds the uv version,
+so a new uv release invalidates this layer and everything after it. Pin `version` to keep the cache until the pin is
+changed. A build arg can be passed as the version, e.g. `python.build_arg("UV_VERSION")`.
+
+:param version: The uv version to install, e.g. "0.10.0". Defaults to the latest release. run_install_python() needs
+    uv 0.10.0 or newer.
+#}
+{% macro run_install_uv(version = "") -%}
+ADD https://astral.sh/uv/{% if version %}{{ version | trim }}/{% endif %}install.sh /tmp/uv-install.sh
+RUN UV_UNMANAGED_INSTALL=/usr/local/bin sh /tmp/uv-install.sh && \
+    rm -f /tmp/uv-install.sh
+{%- endmacro %}
+
+{# Command to install one Python version with the uv in the image to /opt/python/<version>
+
+**REQUIRES** run_install_uv() to be run first. Produces the same /opt/python/<version> layout as
+build_stage()/copy_from_build_stage(), so get_version_directory() and the package macros work unchanged. Needs uv
+0.10.0 or newer (the oldest version tested with a remote --python-downloads-json-url) and GNU coreutils/findutils. Fails if the version directory
+already exists and is not empty. uv settings
+are passed as flags, not ENV, so downstream users' uv keeps its defaults.
+
+:param version: The full Python version, e.g. "3.12.11", or a build-time placeholder such as `$PYTHON_VERSION`
+#}
+{% macro install_python(version) -%}
+uv python install --no-bin --no-cache --install-dir /opt/python --python-downloads-json-url {{ _PYTHON_DOWNLOADS_JSON_URL }} {{ version | trim }} && \
+mv -T /opt/python/cpython-{{ version | trim }}-linux-*/ /opt/python/{{ version | trim }} && \
+find /opt/python -maxdepth 1 -name 'cpython-*' -xtype l -delete
+{%- endmacro %}
+
+{# Generates one RUN per Python version to install it with the uv in the image. See install_python().
+
+Each version is its own RUN, so appending a version only adds a layer. The full version (or build arg) is in the RUN,
+so a new Python release changes the cache key and is picked up without a separate cache-busting argument.
+
+:param versions: A list or comma separated string of full Python versions, e.g. `Dependencies.python` or
+    `python.build_arg()` (declare the ARG in this stage first).
+:param link_to_path: Whether to point /opt/python/default at the newest stable version and link `python`, `python3`,
+    `pip` and `pip3` into /usr/local/bin through it, as in copy_from_build_stage(). Defaults to False.
+#}
+{% macro run_install_python(versions, link_to_path = False) -%}
+{%- if versions is string -%}
+{%- set versions = versions | split(",") | map('trim') | list -%}
+{%- endif -%}
+{% for version in versions -%}
+RUN {{ install_python(version) | indent(4) }}
+{%- if not loop.last %}{# Handles whitespace for next RUN line if present #}
+{% endif %}
+{%- endfor %}
+{%- if link_to_path %}
+
+{{ link.run_link_default("/opt/python", versions | maxVersion, ["python", "python3", "pip", "pip3"]) }}
+{%- endif %}
+{%- endmacro %}
+
 {# Root command and common arguments for a pip install command #}
 {% macro pip_install_command(version, break_system_packages = True) -%}
 {{ get_version_directory(version) }}/bin/pip install --no-cache-dir --upgrade{% if break_system_packages %} --break-system-packages{% endif %}
@@ -115,6 +178,11 @@ COPY --from=python-builder /opt/python /opt/python
     installing to a uv managed version of Python. Defaults to True.
 #}
 {% macro install_packages(version, packages = None, requirements_files = None, clean = True, break_system_packages = True) -%}
+{{ _install_packages_with(pip_install_command(version, break_system_packages), packages, requirements_files, clean) }}
+{%- endmacro %}
+
+{# Shared body of install_packages() and uv_install_packages(), prefixed by the given install command #}
+{% macro _install_packages_with(command, packages, requirements_files, clean) -%}
 {%- if packages is none -%}
 {%- set packages = [] -%}
 {%- elif packages is string -%}
@@ -125,7 +193,7 @@ COPY --from=python-builder /opt/python /opt/python
 {%- elif requirements_files is string -%}
 {%- set requirements_files = requirements_files | split(",") -%}
 {%- endif -%}
-{{ pip_install_command(version, break_system_packages) }} \
+{{ command }} \
     {%- for package in packages %}
     {{ package | trim }}{% if (not loop.last) or requirements_files %} \{% endif %}
     {%- endfor %}
@@ -154,6 +222,35 @@ rm -f {{ requirements_files | map('trim') | join(' ') }}
 {%- endif -%}
 {% for version in versions -%}
 RUN {{ install_packages(version | trim, packages, requirements_file, clean, break_system_packages) | indent(4) }}
+{%- if not loop.last %}{# Handles whitespace for next RUN line if present #}
+{% endif %}
+{%- endfor %}
+{%- endmacro %}
+
+{# Root command and common arguments for a `uv pip install` into a version of Python
+
+**REQUIRES** run_install_uv(). Bytecode is compiled to match pip's default. Unlike pip, uv's `--upgrade` also upgrades
+already-installed dependencies of the requested packages; use constraints where those must stay fixed.
+#}
+{% macro uv_pip_install_command(version, break_system_packages = True) -%}
+uv pip install --no-cache --compile-bytecode --upgrade --python {{ get_version_directory(version) }}/bin/python{% if break_system_packages %} --break-system-packages{% endif %}
+{%- endmacro %}
+
+{# Same as install_packages(), but installs with `uv pip` from the uv in the image. **REQUIRES** run_install_uv(). #}
+{% macro uv_install_packages(version, packages = None, requirements_files = None, clean = True, break_system_packages = True) -%}
+{{ _install_packages_with(uv_pip_install_command(version, break_system_packages), packages, requirements_files, clean) }}
+{%- endmacro %}
+
+{# Same as run_install_packages(), but installs with `uv pip` from the uv in the image. **REQUIRES** run_install_uv().
+
+With `clean`, the requirements file is only removed after the last version has used it.
+#}
+{% macro run_uv_install_packages(versions, packages = None, requirements_file = None, clean = True, break_system_packages = True) -%}
+{%- if versions is string -%}
+{%- set versions = versions | split(",") -%}
+{%- endif -%}
+{% for version in versions -%}
+RUN {{ uv_install_packages(version | trim, packages, requirements_file, clean and loop.last, break_system_packages) | indent(4) }}
 {%- if not loop.last %}{# Handles whitespace for next RUN line if present #}
 {% endif %}
 {%- endfor %}
@@ -195,6 +292,11 @@ ln -s {{ get_version_directory(version) }}/bin/{{ bin_name }} {{ target }}
 {{ get_version_directory(python_version) }}/bin/python -m venv {{ get_version_directory(jupyter_venv_name) }} && \
 {{ get_version_directory(jupyter_venv_name) }}/bin/pip install --no-cache-dir --upgrade pip setuptools wheel && \
 {{ install_packages(jupyter_venv_name, ["\"jupyterlab" + jupyterlab_version_pin + "\"", "notebook", "\"pwb_jupyterlab" + pwb_jupyterlab_version_pin + "\""] + extra_packages, break_system_packages=False) }} && \
+{{ _finish_jupyter_venv(jupyter_venv_name, strip_tests, strip_staging) }}
+{%- endmacro %}
+
+{# Shared tail of install_jupyterlab_workbench() and uv_install_jupyterlab_workbench(): strip files and link jupyter #}
+{% macro _finish_jupyter_venv(jupyter_venv_name, strip_tests, strip_staging) -%}
 {% if strip_tests -%}
 rm -rf {{ get_version_directory(jupyter_venv_name) }}/lib/python*/site-packages/jupyterlab/tests && \
 rm -rf {{ get_version_directory(jupyter_venv_name) }}/lib/python*/site-packages/jupyterlab/galata && \
@@ -218,4 +320,22 @@ rm -f {{ get_version_directory(jupyter_venv_name) }}/lib/python*/site-packages/j
 #}
 {% macro run_install_jupyterlab_workbench(python_version, jupyter_venv_name = "jupyter", jupyterlab_version_pin = "", pwb_jupyterlab_version_pin = "", extra_packages = [], strip_tests = True, strip_staging = True) -%}
 RUN {{ install_jupyterlab_workbench(python_version, jupyter_venv_name, jupyterlab_version_pin, pwb_jupyterlab_version_pin, extra_packages, strip_tests, strip_staging) | indent(4) }}
+{%- endmacro %}
+
+{# Same as install_jupyterlab_workbench(), but creates the virtual environment and installs packages with the uv in the
+image. **REQUIRES** run_install_uv(). pip, setuptools and wheel are installed into the virtual environment, as with the
+pip-based macro.
+#}
+{% macro uv_install_jupyterlab_workbench(python_version, jupyter_venv_name = "jupyter", jupyterlab_version_pin = "", pwb_jupyterlab_version_pin = "", extra_packages = [], strip_tests = True, strip_staging = True) -%}
+{%- if python_version is sequence and python_version is not string -%}
+{%- set python_version = python_version.0 -%}
+{%- endif -%}
+uv venv --no-cache --python {{ get_version_directory(python_version) }}/bin/python {{ get_version_directory(jupyter_venv_name) }} && \
+{{ uv_install_packages(jupyter_venv_name, ["pip", "setuptools", "wheel", "\"jupyterlab" + jupyterlab_version_pin + "\"", "notebook", "\"pwb_jupyterlab" + pwb_jupyterlab_version_pin + "\""] + extra_packages, break_system_packages=False) }} && \
+{{ _finish_jupyter_venv(jupyter_venv_name, strip_tests, strip_staging) }}
+{%- endmacro %}
+
+{# Same as run_install_jupyterlab_workbench(), but uses the uv in the image. See uv_install_jupyterlab_workbench(). #}
+{% macro run_uv_install_jupyterlab_workbench(python_version, jupyter_venv_name = "jupyter", jupyterlab_version_pin = "", pwb_jupyterlab_version_pin = "", extra_packages = [], strip_tests = True, strip_staging = True) -%}
+RUN {{ uv_install_jupyterlab_workbench(python_version, jupyter_venv_name, jupyterlab_version_pin, pwb_jupyterlab_version_pin, extra_packages, strip_tests, strip_staging) | indent(4) }}
 {%- endmacro %}

@@ -304,6 +304,36 @@ To also put a default Python on `PATH`, set `link_to_path=True`. This appends a 
 uv-managed Pythons include an `EXTERNALLY-MANAGED` marker (PEP 668). A `pip` on `PATH` that points at one will refuse to install packages unless `--break-system-packages` is passed. Install into a virtual environment instead.
 :::
 
+#### Install uv and Python in the Image
+An alternative to `build_stage()` and `copy_from_build_stage()`. `uv` and `uvx` are installed into `/usr/local/bin` of the final image, so downstream users can run them, and Python is installed with that `uv`. No separate `ghcr.io/astral-sh/uv` stage is pulled. Both approaches produce the same `/opt/python/<version>` layout, so `get_version_directory()`, the package macros and goss tests work with either.
+
+`run_install_uv()` needs `curl` (or `wget`), `ca-certificates`, `tar` and `gzip`. `apt.run_setup()` and `dnf.run_setup()` install all but `gzip`, which Ubuntu base images include; install it on minimal bases that lack it. `run_install_python()` needs uv 0.10.0 or newer and GNU coreutils/findutils, and fails if the version directory already exists and is not empty. Then install one or more Python versions, one `RUN` per version:
+
+```jinja2
+{{ python.run_install_uv() }}
+{{ python.run_install_python(Dependencies.python, link_to_path=True) }}
+```
+
+For matrix images, declare the build argument in the final stage and pass it:
+
+```jinja2
+{{ python.declare_build_arg() }}
+{{ python.run_install_python(python.build_arg()) }}
+```
+
+`link_to_path` behaves as in `copy_from_build_stage()`. `install_python(version)` renders the command for one version without `RUN`.
+
+The `uv`-based package macros take the same arguments as their `pip` counterparts: `uv_install_packages()`, `run_uv_install_packages()`, `uv_install_jupyterlab_workbench()` and `run_uv_install_jupyterlab_workbench()`. `run_uv_install_packages()` removes the requirements file only after the last version has used it. Unlike pip, uv's `--upgrade` also upgrades already-installed dependencies of the requested packages; use constraints where those must stay fixed.
+
+```jinja2
+{{ python.run_uv_install_packages(Dependencies.python, packages=["pip", "setuptools", "virtualenv"]) }}
+{{ python.run_uv_install_jupyterlab_workbench(Dependencies.python.0, jupyterlab_version_pin="<5") }}
+```
+
+::: {.callout-note}
+**Cache invalidation.** `run_install_uv()` fetches the installer with `ADD`, which BuildKit re-checks on every build. The latest installer embeds the uv version, so a new uv release rebuilds that layer and every layer after it. Pin a version, e.g. `python.run_install_uv("0.10.0")`, to keep the cache until the pin changes. Each `run_install_python()` `RUN` contains the full Python version (or the build argument's value), so a newly resolved Python release changes the cache key without a separate cache-busting argument. Python downloads use the same release catalog Bakery resolves versions from, so a newly resolved version can be installed even by an older cached `uv`.
+:::
+
 #### Declare Build Argument
 Declares a Docker `ARG` for a Python version. Useful as a `prerun` parameter to `build_stage()` or in Containerfiles that need a Python version as a build argument.
 

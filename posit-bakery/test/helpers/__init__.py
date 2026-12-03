@@ -10,6 +10,7 @@ import pytest
 import python_on_whales
 
 from posit_bakery.config import BakeryConfig
+from posit_bakery.const import MatrixVersionInclusionEnum
 from posit_bakery.image import ImageTarget
 from posit_bakery.targets import selection
 from posit_bakery.targets.selection import select_targets
@@ -106,7 +107,8 @@ def try_format_values(value_list: List[str], **kwargs):
 def remove_images(obj: BakeryConfig | ImageTarget | None = None):
     """Remove any images created during testing."""
     if isinstance(obj, BakeryConfig):
-        for target in select_targets(obj, obj.settings):
+        settings = obj.settings.model_copy(update={"matrix_versions": MatrixVersionInclusionEnum.INCLUDE})
+        for target in select_targets(obj, settings):
             for tag in target.tags.as_strings():
                 try:
                     python_on_whales.docker.image.remove(tag)

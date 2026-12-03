@@ -1,0 +1,23 @@
+# yamllint disable rule:line-length
+file:
+  /usr/local/bin/uv:
+    exists: true
+  /opt/python/{{ .Env.BUILD_ARG_PYTHON_VERSION }}:
+    exists: true
+    filetype: directory
+
+command:
+  uv-version:
+    exec: uv --version
+    exit-status: 0
+  python-version:
+    exec: /opt/python/{{ .Env.BUILD_ARG_PYTHON_VERSION }}/bin/python --version
+    exit-status: 0
+    stdout:
+      - "Python {{ .Env.BUILD_ARG_PYTHON_VERSION }}"
+  python-uv-packages:
+    exec: /opt/python/{{ .Env.BUILD_ARG_PYTHON_VERSION }}/bin/python -c "import six"
+    exit-status: 0
+  no-dangling-python-links:
+    exec: test -z "$(find /opt/python -maxdepth 1 -xtype l)"
+    exit-status: 0

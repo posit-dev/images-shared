@@ -1,0 +1,40 @@
+repository:
+  url: "github.com/posit-dev/images-shared"
+  vendor: "Posit Software, PBC"
+  maintainer:
+    name: "Posit Docker Team"
+    email: "docker@posit.co"
+
+registries:
+  - host: "ghcr.io"
+    namespace: "posit-dev"
+
+images:
+  # Pinned uv, multiple Python versions from Dependencies.python
+  - name: "uv-image"
+    dependencyConstraints:
+      - dependency: python
+        constraint:
+          latest: true
+    versions:
+      - name: 1.0.0
+        latest: true
+        os:
+          - name: Ubuntu 24.04
+            primary: true
+        dependencies:
+          - dependency: python
+            versions:
+              - 3.13.7
+              - 3.12.11
+  # Latest uv, one Python version from the PYTHON_VERSION build arg
+  - name: "uv-matrix"
+    matrix:
+      dependencyConstraints:
+        - dependency: python
+          constraint:
+            count: 1
+            latest: true
+      os:
+        - name: "Ubuntu 24.04"
+          primary: true

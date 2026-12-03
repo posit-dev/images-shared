@@ -172,6 +172,11 @@ def check_context(bakery_command, datatable):
         assert test_path.exists()
 
 
+@then(parsers.parse("the context includes a file matching {pattern}"))
+def check_context_glob(bakery_command, pattern):
+    assert list(bakery_command.context.glob(pattern))
+
+
 @then(parsers.parse("the {suite_name} images are removed"))
 def remove_build_artifacts(bakery_command, suite_name, get_tmpconfig):
     remove_images(get_tmpconfig(suite_name))
