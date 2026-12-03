@@ -180,6 +180,9 @@ jobs:
               -exec sed -i "s/${OLD_EDITION}/${EDITION}/g" {} +
           fi
 
+      - name: Sync README lifecycle block
+        uses: posit-dev/images-shared/sync-readme-lifecycle@v0
+
       - name: Create pull request
         id: pr
         env:
