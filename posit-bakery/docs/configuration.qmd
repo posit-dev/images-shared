@@ -521,7 +521,7 @@ os:
   - name: Ubuntu 24.04
     primary: true
     extension: ubuntu2404
-    tagDisplayName: ubuntu24.04
+    tagDisplayName: ubuntu-24.04
 ```
 
 ### DependencyVersions
