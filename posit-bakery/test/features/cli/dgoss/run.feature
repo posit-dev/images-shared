@@ -58,6 +58,14 @@ Feature: dgoss run
 
     @image_build
     Scenario: Running dgoss tests against images that install uv and Python in the final image
+        # Re-render so the build exercises the current macros, not the committed files
+        Given I call bakery update files
+        * in a temp with-uv-macros context
+        * with the arguments:
+            | --all |
+        When I execute the command
+        Then The command succeeds
+
         Given I call bakery build
         * in a temp with-uv-macros context
         * with the arguments:

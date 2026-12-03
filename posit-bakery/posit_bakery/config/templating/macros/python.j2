@@ -104,7 +104,7 @@ COPY --from=python-builder /opt/python /opt/python
 {# Installs `uv` and `uvx` into /usr/local/bin with the official standalone installer
 
 An alternative to build_stage()/copy_from_build_stage(): uv lives in the final image, so it is available to downstream
-users and to run_install_python(). The installer needs `curl` (or `wget`), `ca-certificates` and `tar`, e.g. from
+users and to run_install_python(). The installer needs `curl` (or `wget`), `ca-certificates`, `tar` and `gzip`, e.g. from
 apt.run_setup().
 
 The installer is fetched with ADD, which BuildKit re-checks on every build. The latest installer embeds the uv version,
@@ -124,7 +124,7 @@ RUN UV_UNMANAGED_INSTALL=/usr/local/bin sh /tmp/uv-install.sh && \
 
 **REQUIRES** run_install_uv() to be run first. Produces the same /opt/python/<version> layout as
 build_stage()/copy_from_build_stage(), so get_version_directory() and the package macros work unchanged. Needs uv
-0.10.0 or newer (for a remote --python-downloads-json-url) and GNU coreutils/findutils. Fails if the version directory
+0.10.0 or newer (the oldest version tested with a remote --python-downloads-json-url) and GNU coreutils/findutils. Fails if the version directory
 already exists and is not empty. uv settings
 are passed as flags, not ENV, so downstream users' uv keeps its defaults.
 
