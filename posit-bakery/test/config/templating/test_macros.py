@@ -2437,25 +2437,25 @@ class TestQuartoMacros:
             pytest.param(
                 True,
                 None,
-                'GH_TOKEN="$([ -s /run/secrets/github_token ] && cat /run/secrets/github_token)" CI=true /opt/quarto/1.8.24/bin/quarto install tinytex --no-prompt --update-path',
+                "(if [ -s /run/secrets/github_token ]; then read -r GH_TOKEN < /run/secrets/github_token || true; export GH_TOKEN; fi; CI=true /opt/quarto/1.8.24/bin/quarto install tinytex --no-prompt --update-path)",
                 id="with-update-path",
             ),
             pytest.param(
                 False,
                 None,
-                'GH_TOKEN="$([ -s /run/secrets/github_token ] && cat /run/secrets/github_token)" CI=true /opt/quarto/1.8.24/bin/quarto install tinytex --no-prompt',
+                "(if [ -s /run/secrets/github_token ]; then read -r GH_TOKEN < /run/secrets/github_token || true; export GH_TOKEN; fi; CI=true /opt/quarto/1.8.24/bin/quarto install tinytex --no-prompt)",
                 id="without-update-path",
             ),
             pytest.param(
                 False,
                 "/root",
-                'GH_TOKEN="$([ -s /run/secrets/github_token ] && cat /run/secrets/github_token)" HOME="/root" CI=true /opt/quarto/1.8.24/bin/quarto install tinytex --no-prompt && "/root"/.TinyTeX/bin/*/tlmgr conf texmf TEXMFVAR \'~/.texlive/texmf-var\'',
+                '(if [ -s /run/secrets/github_token ]; then read -r GH_TOKEN < /run/secrets/github_token || true; export GH_TOKEN; fi; HOME="/root" CI=true /opt/quarto/1.8.24/bin/quarto install tinytex --no-prompt) && "/root"/.TinyTeX/bin/*/tlmgr conf texmf TEXMFVAR \'~/.texlive/texmf-var\'',
                 id="with-home-path",
             ),
             pytest.param(
                 True,
                 "/root",
-                'GH_TOKEN="$([ -s /run/secrets/github_token ] && cat /run/secrets/github_token)" HOME="/root" CI=true /opt/quarto/1.8.24/bin/quarto install tinytex --no-prompt --update-path && "/root"/.TinyTeX/bin/*/tlmgr conf texmf TEXMFVAR \'~/.texlive/texmf-var\'',
+                '(if [ -s /run/secrets/github_token ]; then read -r GH_TOKEN < /run/secrets/github_token || true; export GH_TOKEN; fi; HOME="/root" CI=true /opt/quarto/1.8.24/bin/quarto install tinytex --no-prompt --update-path) && "/root"/.TinyTeX/bin/*/tlmgr conf texmf TEXMFVAR \'~/.texlive/texmf-var\'',
                 id="with-home-path-and-update-path",
             ),
         ],
@@ -2468,6 +2468,30 @@ class TestQuartoMacros:
         )
         rendered = environment_with_macros.from_string(template).render(update_path=update_path, home_path=home_path)
         assert rendered == expected
+
+    @pytest.mark.parametrize("token", ["ghp_dummy_s3cret", "ghp_dummy_s3cret\n", None])
+    def test_install_tinytex_command_never_traces_token(self, environment_with_macros, tmp_path, token):
+        rendered = environment_with_macros.from_string(
+            '{%- import "quarto.j2" as quarto -%}{{ quarto.install_tinytex_command(quarto_bin) }}'
+        ).render(quarto_bin=str(tmp_path / "quarto"))
+        secret = tmp_path / "github_token"
+        if token:
+            secret.write_text(token)
+        # Stub quarto records the GH_TOKEN it received without echoing it.
+        stub = tmp_path / "quarto"
+        stub.write_text('#!/bin/sh\nprintf "%s" "${GH_TOKEN:-}" > "$0.env"\n')
+        stub.chmod(0o755)
+
+        result = subprocess.run(
+            ["bash", "-euxo", "pipefail", "-c", rendered.replace("/run/secrets/github_token", str(secret))],
+            capture_output=True,
+            text=True,
+        )
+
+        assert result.returncode == 0, result.stderr
+        assert "s3cret" not in result.stdout + result.stderr
+        assert "install tinytex" in result.stderr  # the quarto command itself is still traced
+        assert (tmp_path / "quarto.env").read_text() == (token or "").strip()
 
     @pytest.mark.parametrize(
         "with_tinytex,tinytex_update_path,tinytex_home_path,expected",
@@ -2515,7 +2539,7 @@ class TestQuartoMacros:
                     apt-mark hold quarto && \\
                     apt-get clean -yqq && \\
                     rm -rf /var/lib/apt/lists/* && \\
-                    GH_TOKEN="$([ -s /run/secrets/github_token ] && cat /run/secrets/github_token)" CI=true /opt/quarto/bin/quarto install tinytex --no-prompt"""
+                    (if [ -s /run/secrets/github_token ]; then read -r GH_TOKEN < /run/secrets/github_token || true; export GH_TOKEN; fi; CI=true /opt/quarto/bin/quarto install tinytex --no-prompt)"""
                 ),
                 id="with-tinytex",
             ),
@@ -2532,7 +2556,7 @@ class TestQuartoMacros:
                     apt-mark hold quarto && \\
                     apt-get clean -yqq && \\
                     rm -rf /var/lib/apt/lists/* && \\
-                    GH_TOKEN="$([ -s /run/secrets/github_token ] && cat /run/secrets/github_token)" CI=true /opt/quarto/bin/quarto install tinytex --no-prompt --update-path"""
+                    (if [ -s /run/secrets/github_token ]; then read -r GH_TOKEN < /run/secrets/github_token || true; export GH_TOKEN; fi; CI=true /opt/quarto/bin/quarto install tinytex --no-prompt --update-path)"""
                 ),
                 id="with-tinytex-update-path",
             ),
@@ -2549,7 +2573,7 @@ class TestQuartoMacros:
                     apt-mark hold quarto && \\
                     apt-get clean -yqq && \\
                     rm -rf /var/lib/apt/lists/* && \\
-                    GH_TOKEN="$([ -s /run/secrets/github_token ] && cat /run/secrets/github_token)" HOME="/root" CI=true /opt/quarto/bin/quarto install tinytex --no-prompt && "/root"/.TinyTeX/bin/*/tlmgr conf texmf TEXMFVAR '~/.texlive/texmf-var'"""
+                    (if [ -s /run/secrets/github_token ]; then read -r GH_TOKEN < /run/secrets/github_token || true; export GH_TOKEN; fi; HOME="/root" CI=true /opt/quarto/bin/quarto install tinytex --no-prompt) && "/root"/.TinyTeX/bin/*/tlmgr conf texmf TEXMFVAR '~/.texlive/texmf-var'"""
                 ),
                 id="with-tinytex-home-path",
             ),
@@ -2566,7 +2590,7 @@ class TestQuartoMacros:
                     apt-mark hold quarto && \\
                     apt-get clean -yqq && \\
                     rm -rf /var/lib/apt/lists/* && \\
-                    GH_TOKEN="$([ -s /run/secrets/github_token ] && cat /run/secrets/github_token)" HOME="/root" CI=true /opt/quarto/bin/quarto install tinytex --no-prompt --update-path && "/root"/.TinyTeX/bin/*/tlmgr conf texmf TEXMFVAR '~/.texlive/texmf-var'"""
+                    (if [ -s /run/secrets/github_token ]; then read -r GH_TOKEN < /run/secrets/github_token || true; export GH_TOKEN; fi; HOME="/root" CI=true /opt/quarto/bin/quarto install tinytex --no-prompt --update-path) && "/root"/.TinyTeX/bin/*/tlmgr conf texmf TEXMFVAR '~/.texlive/texmf-var'"""
                 ),
                 id="with-tinytex-home-path-update-path",
             ),
@@ -2617,7 +2641,7 @@ class TestQuartoMacros:
                 xz && \\
             dnf versionlock add quarto && \\
             dnf clean all -yq && \\
-            GH_TOKEN="$([ -s /run/secrets/github_token ] && cat /run/secrets/github_token)" CI=true /opt/quarto/bin/quarto install tinytex --no-prompt"""
+            (if [ -s /run/secrets/github_token ]; then read -r GH_TOKEN < /run/secrets/github_token || true; export GH_TOKEN; fi; CI=true /opt/quarto/bin/quarto install tinytex --no-prompt)"""
         )
         rendered = environment_with_macros.from_string(template).render()
         assert rendered == expected
@@ -2658,7 +2682,7 @@ class TestQuartoMacros:
                         apt-mark hold quarto && \\
                         apt-get clean -yqq && \\
                         rm -rf /var/lib/apt/lists/* && \\
-                        GH_TOKEN="$([ -s /run/secrets/github_token ] && cat /run/secrets/github_token)" CI=true /opt/quarto/bin/quarto install tinytex --no-prompt"""
+                        (if [ -s /run/secrets/github_token ]; then read -r GH_TOKEN < /run/secrets/github_token || true; export GH_TOKEN; fi; CI=true /opt/quarto/bin/quarto install tinytex --no-prompt)"""
                 ),
                 id="single-version-with-tinytex",
             ),
@@ -2673,7 +2697,7 @@ class TestQuartoMacros:
                         apt-mark hold quarto && \\
                         apt-get clean -yqq && \\
                         rm -rf /var/lib/apt/lists/* && \\
-                        GH_TOKEN="$([ -s /run/secrets/github_token ] && cat /run/secrets/github_token)" CI=true /opt/quarto/bin/quarto install tinytex --no-prompt --update-path"""
+                        (if [ -s /run/secrets/github_token ]; then read -r GH_TOKEN < /run/secrets/github_token || true; export GH_TOKEN; fi; CI=true /opt/quarto/bin/quarto install tinytex --no-prompt --update-path)"""
                 ),
                 id="single-version-with-tinytex-update-path",
             ),
@@ -2688,7 +2712,7 @@ class TestQuartoMacros:
                         apt-mark hold quarto && \\
                         apt-get clean -yqq && \\
                         rm -rf /var/lib/apt/lists/* && \\
-                        GH_TOKEN="$([ -s /run/secrets/github_token ] && cat /run/secrets/github_token)" HOME="/root" CI=true /opt/quarto/bin/quarto install tinytex --no-prompt && "/root"/.TinyTeX/bin/*/tlmgr conf texmf TEXMFVAR '~/.texlive/texmf-var'"""
+                        (if [ -s /run/secrets/github_token ]; then read -r GH_TOKEN < /run/secrets/github_token || true; export GH_TOKEN; fi; HOME="/root" CI=true /opt/quarto/bin/quarto install tinytex --no-prompt) && "/root"/.TinyTeX/bin/*/tlmgr conf texmf TEXMFVAR '~/.texlive/texmf-var'"""
                 ),
                 id="single-version-with-tinytex-home-path",
             ),
@@ -2703,7 +2727,7 @@ class TestQuartoMacros:
                         apt-mark hold quarto && \\
                         apt-get clean -yqq && \\
                         rm -rf /var/lib/apt/lists/* && \\
-                        GH_TOKEN="$([ -s /run/secrets/github_token ] && cat /run/secrets/github_token)" HOME="/root" CI=true /opt/quarto/bin/quarto install tinytex --no-prompt --update-path && "/root"/.TinyTeX/bin/*/tlmgr conf texmf TEXMFVAR '~/.texlive/texmf-var'"""
+                        (if [ -s /run/secrets/github_token ]; then read -r GH_TOKEN < /run/secrets/github_token || true; export GH_TOKEN; fi; HOME="/root" CI=true /opt/quarto/bin/quarto install tinytex --no-prompt --update-path) && "/root"/.TinyTeX/bin/*/tlmgr conf texmf TEXMFVAR '~/.texlive/texmf-var'"""
                 ),
                 id="single-version-with-tinytex-home-path-update-path",
             ),
