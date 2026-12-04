@@ -1,12 +1,23 @@
-{# Install Canonical's latest stable standalone release as root, after installing curl, ca-certificates, and jq. #}
+{#
+    Install Canonical's latest stable standalone release as root, after installing curl, ca-certificates, and jq.
+
+    If the optional `github_token` BuildKit secret is provided, it authenticates only the api.github.com release lookup
+    (avoiding unauthenticated rate limits). It is passed to curl via a header file so it never appears in process
+    arguments. Builds without the secret fall back to unauthenticated requests.
+#}
 {% macro install() -%}
 ARG TARGETARCH
-RUN case "$TARGETARCH" in \
+RUN --mount=type=secret,id=github_token,required=false \
+    case "$TARGETARCH" in \
       amd64|arm64) ;; \
       *) echo "Unsupported Pebble architecture: $TARGETARCH" >&2; exit 1 ;; \
     esac && \
     tmpdir="$(mktemp -d)" && \
-    curl -fsSL https://api.github.com/repos/canonical/pebble/releases/latest -o "$tmpdir/release.json" && \
+    auth_header="$tmpdir/github-auth-header" && \
+    if [ -s /run/secrets/github_token ]; then \
+      (umask 077 && printf 'Authorization: Bearer %s\n' "$(cat /run/secrets/github_token)" > "$auth_header"); \
+    fi && \
+    curl -fsSL $([ -f "$auth_header" ] && echo "-H @$auth_header") https://api.github.com/repos/canonical/pebble/releases/latest -o "$tmpdir/release.json" && \
     version="$(jq -er '.tag_name | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))' "$tmpdir/release.json")" && \
     asset="pebble_${version}_linux_${TARGETARCH}.tar.gz" && \
     sha256="$(jq -er --arg asset "$asset" \
