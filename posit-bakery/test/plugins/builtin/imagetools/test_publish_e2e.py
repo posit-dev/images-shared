@@ -91,7 +91,7 @@ def _target(registry: str, sources: list[str]) -> MagicMock:
     t.image_version.parent.options = []
     t.image_variant = MagicMock()
     # min_layer_size=0: the test layers are far below soci's default minimum, so nothing would be indexed.
-    t.image_variant.options = [SociOptions(enabled=True, min_layer_size=0)]
+    t.image_variant.options = [SociOptions.model_validate({"enabled": True, "min_layer_size": 0})]
     return t
 
 
