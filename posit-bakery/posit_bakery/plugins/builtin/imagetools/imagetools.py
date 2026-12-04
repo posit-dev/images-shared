@@ -4,7 +4,7 @@ Combines the former standalone ``oras`` and ``soci`` plugins. ORAS handles
 multi-platform manifest index creation/copy/verify; SOCI converts images into
 SOCI-enabled images. The two tools are almost exclusively used together in CI
 — the ``bakery ci publish`` orchestration composes ``oras index-create`` →
-``soci-convert`` → ``oras index-copy`` → ``oras verify`` — so they live in a
+``soci-convert`` → platform check → ``oras index-copy`` → ``oras verify`` — so they live in a
 single plugin.
 
 The protocol :meth:`ImageToolsPlugin.execute` / :meth:`ImageToolsPlugin.results`
@@ -95,7 +95,10 @@ def _run_publish_stage1(
     *,
     runner: "CommandRunner | None" = None,
 ) -> _PublishStage1Result:
-    """Wait for a target's own sources, create its temp index, then SOCI-convert it if enabled.
+    """Wait for a target's own sources, create its temp index, SOCI-convert it if enabled, then check platforms.
+
+    The final temp ref must contain exactly the platforms of the merge sources; otherwise the target fails
+    with ``failed_phase="platforms"`` before anything is copied to the final tags.
 
     Runs entirely for one target so it can be wrapped in a ``ShellJob`` and fanned out across
     the parallel executor; one target's failure does not affect any other target. Imports the
@@ -107,6 +110,7 @@ def _run_publish_stage1(
         OrasIndexCreateWorkflow,
         OrasWaitForSourcesWorkflow,
         fetch_manifest_digest,
+        fetch_manifest_platforms,
     )
     from posit_bakery.plugins.builtin.imagetools.soci import SociConvertWorkflow
 
@@ -165,6 +169,31 @@ def _run_publish_stage1(
 
     if dry_run:
         return _PublishStage1Result(target=target, temp_ref=temp_ref)
+
+    expected_platforms = target.get_merge_platforms()
+    try:
+        actual_platforms = retry_on_transient(
+            lambda: fetch_manifest_platforms(oras_bin, temp_ref, runner=runner),
+            description=f"platform-check for '{target.uid}' -> {temp_ref}",
+            sleep=runner.sleep if runner is not None else None,
+        )
+    except BakeryToolRuntimeError as e:
+        return _PublishStage1Result(
+            target=target,
+            success=False,
+            failed_phase="platforms",
+            error=f"Failed to fetch manifest to check platforms: {e.dump_stderr() or e}",
+        )
+    if actual_platforms != expected_platforms:
+        return _PublishStage1Result(
+            target=target,
+            success=False,
+            failed_phase="platforms",
+            error=(
+                f"Published image '{temp_ref}' platforms do not match merge sources: "
+                f"expected {sorted(expected_platforms)}, got {sorted(actual_platforms)}"
+            ),
+        )
 
     try:
         expected_digest = retry_on_transient(
@@ -662,7 +691,7 @@ class ImageToolsPlugin(BakeryToolPlugin):
                 raise
             soci_bin = "soci"
 
-        # Stage 1: wait for each target's own sources, then index-create, then soci-convert.
+        # Stage 1: wait for each target's own sources, then index-create, soci-convert, and the platform check.
         # Runs concurrently across targets; one target's failure is isolated to it.
         shell_jobs = [
             ShellJob(

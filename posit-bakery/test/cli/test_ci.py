@@ -120,6 +120,8 @@ def patch_image_target_merge_method(mocker):
         "posit_bakery.plugins.builtin.imagetools.oras.fetch_manifest_digest",
         return_value="sha256:expected",
     )
+    mocker.patch("posit_bakery.image.image_target.ImageTarget.get_merge_platforms", return_value={"linux/amd64"})
+    mocker.patch("posit_bakery.plugins.builtin.imagetools.oras.fetch_manifest_platforms", return_value={"linux/amd64"})
     mocker.patch(
         "posit_bakery.plugins.builtin.imagetools.oras.OrasIndexVerifyWorkflow",
         MockOrasIndexVerifyWorkflow,
