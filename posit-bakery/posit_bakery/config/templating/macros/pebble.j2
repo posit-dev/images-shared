@@ -3,7 +3,9 @@
 
     If the optional `github_token` BuildKit secret is provided, it authenticates only the api.github.com release lookup
     (avoiding unauthenticated rate limits). It is passed to curl via a header file so it never appears in process
-    arguments. Builds without the secret fall back to unauthenticated requests.
+    arguments, and xtrace is disabled while it is read. The API request ignores curlrc (-q) and does not follow
+    redirects, so the token cannot be forwarded. Builds without the secret fall back to unauthenticated requests;
+    a rejected token fails the build. The temporary directory is removed on exit, success or failure.
 #}
 {% macro install() -%}
 ARG TARGETARCH
@@ -13,11 +15,17 @@ RUN --mount=type=secret,id=github_token,required=false \
       *) echo "Unsupported Pebble architecture: $TARGETARCH" >&2; exit 1 ;; \
     esac && \
     tmpdir="$(mktemp -d)" && \
+    trap 'rm -rf "$tmpdir"' EXIT && \
     auth_header="$tmpdir/github-auth-header" && \
     if [ -s /run/secrets/github_token ]; then \
-      (umask 077 && printf 'Authorization: Bearer %s\n' "$(cat /run/secrets/github_token)" > "$auth_header"); \
+      (set +x; umask 077; printf 'Authorization: Bearer %s\n' "$(cat /run/secrets/github_token)" > "$auth_header"); \
     fi && \
-    curl -fsSL $([ -f "$auth_header" ] && echo "-H @$auth_header") https://api.github.com/repos/canonical/pebble/releases/latest -o "$tmpdir/release.json" && \
+    if [ -f "$auth_header" ]; then \
+      curl -q -fsS -H "@$auth_header" https://api.github.com/repos/canonical/pebble/releases/latest -o "$tmpdir/release.json"; \
+    else \
+      curl -q -fsS https://api.github.com/repos/canonical/pebble/releases/latest -o "$tmpdir/release.json"; \
+    fi && \
+    rm -f "$auth_header" && \
     version="$(jq -er '.tag_name | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))' "$tmpdir/release.json")" && \
     asset="pebble_${version}_linux_${TARGETARCH}.tar.gz" && \
     sha256="$(jq -er --arg asset "$asset" \
@@ -28,8 +36,7 @@ RUN --mount=type=secret,id=github_token,required=false \
     printf '%s  %s\n' "$sha256" "$tmpdir/pebble.tar.gz" | sha256sum -c - && \
     tar -xzf "$tmpdir/pebble.tar.gz" -C "$tmpdir" pebble COPYING && \
     install -D -m 0755 "$tmpdir/pebble" /usr/local/bin/pebble && \
-    install -D -m 0644 "$tmpdir/COPYING" /usr/local/share/doc/pebble/COPYING && \
-    rm -rf "$tmpdir"
+    install -D -m 0644 "$tmpdir/COPYING" /usr/local/share/doc/pebble/COPYING
 {%- endmacro %}
 
 {# Use a runtime-owned directory separate from the base image's Pebble plan. #}
