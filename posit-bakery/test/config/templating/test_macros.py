@@ -1,3 +1,4 @@
+import json
 import os
 import shutil
 import subprocess
@@ -1431,15 +1432,71 @@ def test_pebble_install_rejects_unsupported_arch(environment_with_macros):
     rendered = environment_with_macros.from_string(template).render()
     arg, run = rendered.split("\n", 1)
     assert arg == "ARG TARGETARCH"
-    assert run.startswith("RUN ")
+    assert run.startswith("RUN --mount=type=secret,id=github_token,required=false ")
     result = subprocess.run(
-        ["sh", "-c", run.removeprefix("RUN ")],
+        ["sh", "-c", run.removeprefix("RUN --mount=type=secret,id=github_token,required=false ")],
         env={**os.environ, "TARGETARCH": "s390x"},
         capture_output=True,
         text=True,
     )
     assert result.returncode == 1
     assert result.stderr == "Unsupported Pebble architecture: s390x\n"
+
+
+@pytest.mark.parametrize("token", ["s3cret\n", None])
+def test_pebble_install_authenticates_only_api_request(environment_with_macros, tmp_path, token):
+    template = '{%- import "pebble.j2" as pebble -%}{{ pebble.install() }}'
+    rendered = environment_with_macros.from_string(template).render()
+    assert "RUN --mount=type=secret,id=github_token,required=false " in rendered
+    script = rendered.split("\n", 1)[1].removeprefix("RUN --mount=type=secret,id=github_token,required=false ")
+    secret = tmp_path / "github_token"
+    secret.write_text(token or "")
+    script = script.replace("/run/secrets/github_token", str(secret))
+
+    # Fake curl logs its args and the header file contents, and writes canned output to the -o path.
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    log = tmp_path / "curl.log"
+    asset = "pebble_v1.2.3_linux_amd64.tar.gz"
+    release = {"tag_name": "v1.2.3", "assets": [{"name": asset, "digest": "sha256:" + "0" * 64}]}
+    fake_curl = bin_dir / "curl"
+    fake_curl.write_text(
+        textwrap.dedent(
+            f"""\
+            #!/bin/sh
+            url=; out=
+            while [ $# -gt 0 ]; do
+              case "$1" in
+                -H) hdr="$2"; shift ;;
+                -o) out="$2"; shift ;;
+                http*) url="$1" ;;
+              esac
+              shift
+            done
+            echo "$url ${{hdr:+$(cat "${{hdr#@}}")}}" >> {log}
+            case "$url" in
+              *api.github.com*) echo '{json.dumps(release)}' > "$out" ;;
+              *) exit 22 ;;
+            esac
+            """
+        )
+    )
+    fake_curl.chmod(0o755)
+
+    # The asset download fails in the fake, which stops the script after both requests were logged.
+    subprocess.run(
+        ["sh", "-c", script],
+        env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "TARGETARCH": "amd64"},
+        capture_output=True,
+        text=True,
+    )
+    api_line, asset_line = log.read_text().splitlines()
+    assert api_line.startswith("https://api.github.com/repos/canonical/pebble/releases/latest")
+    assert asset_line == f"https://github.com/canonical/pebble/releases/download/v1.2.3/{asset} "
+    if token:
+        assert api_line.endswith(" Authorization: Bearer s3cret")
+    else:
+        assert api_line.endswith(" ")
 
 
 def test_pebble_service_macros(environment_with_macros):
