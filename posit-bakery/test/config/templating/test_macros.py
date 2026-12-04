@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import shutil
@@ -1443,60 +1444,81 @@ def test_pebble_install_rejects_unsupported_arch(environment_with_macros):
     assert result.stderr == "Unsupported Pebble architecture: s390x\n"
 
 
-@pytest.mark.parametrize("token", ["s3cret\n", None])
-def test_pebble_install_authenticates_only_api_request(environment_with_macros, tmp_path, token):
-    template = '{%- import "pebble.j2" as pebble -%}{{ pebble.install() }}'
-    rendered = environment_with_macros.from_string(template).render()
-    assert "RUN --mount=type=secret,id=github_token,required=false " in rendered
-    script = rendered.split("\n", 1)[1].removeprefix("RUN --mount=type=secret,id=github_token,required=false ")
+@pytest.mark.skipif(shutil.which("jq") is None, reason="jq is required by the rendered script")
+@pytest.mark.parametrize("shell", [["sh", "-c"], ["bash", "-euxo", "pipefail", "-c"]], ids=["sh", "bash-xtrace"])
+@pytest.mark.parametrize("token", ["s3cret", "", None], ids=["token", "empty-file", "missing-file"])
+@pytest.mark.parametrize("asset_ok", [True, False], ids=["success", "asset-fails"])
+def test_pebble_install_authenticates_only_api_request(environment_with_macros, tmp_path, shell, token, asset_ok):
+    rendered = environment_with_macros.from_string(
+        '{%- import "pebble.j2" as pebble -%}{{ pebble.install() }}'
+    ).render()
+    mount = "RUN --mount=type=secret,id=github_token,required=false "
+    script = rendered.split("\n", 1)[1].removeprefix(mount)
     secret = tmp_path / "github_token"
-    secret.write_text(token or "")
-    script = script.replace("/run/secrets/github_token", str(secret))
+    if token is not None:
+        secret.write_text(token + "\n" * bool(token))
+    prefix = tmp_path / "prefix"
+    script = script.replace("/run/secrets/github_token", str(secret)).replace("/usr/local", str(prefix))
 
-    # Fake curl logs its args and the header file contents, and writes canned output to the -o path.
+    # The tarball and release JSON the fake curl serves; the asset digest matches the tarball.
+    asset = "pebble_v1.2.3_linux_amd64.tar.gz"
+    content = tmp_path / "content"
+    content.mkdir()
+    (content / "pebble").write_text("#!/bin/sh\n")
+    (content / "COPYING").write_text("GPL\n")
+    tarball = tmp_path / asset
+    with tarfile.open(tarball, "w:gz") as tar:
+        tar.add(content / "pebble", "pebble")
+        tar.add(content / "COPYING", "COPYING")
+    digest = "sha256:" + hashlib.sha256(tarball.read_bytes()).hexdigest()
+    release = {"tag_name": "v1.2.3", "assets": [{"name": asset, "digest": digest}]}
+
+    # Fake curl records every argv (plus the contents of any @file argument), then serves canned output.
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     log = tmp_path / "curl.log"
-    asset = "pebble_v1.2.3_linux_amd64.tar.gz"
-    release = {"tag_name": "v1.2.3", "assets": [{"name": asset, "digest": "sha256:" + "0" * 64}]}
     fake_curl = bin_dir / "curl"
     fake_curl.write_text(
         textwrap.dedent(
             f"""\
             #!/bin/sh
-            url=; out=
+            for a in "$@"; do
+              printf '%s\\n' "$a" >> {log}
+              case "$a" in @*) cat "${{a#@}}" >> {log} ;; esac
+            done
+            echo --- >> {log}
             while [ $# -gt 0 ]; do
-              case "$1" in
-                -H) hdr="$2"; shift ;;
-                -o) out="$2"; shift ;;
-                http*) url="$1" ;;
-              esac
+              case "$1" in -o) out="$2" ;; http*) url="$1" ;; esac
               shift
             done
-            echo "$url ${{hdr:+$(cat "${{hdr#@}}")}}" >> {log}
             case "$url" in
               *api.github.com*) echo '{json.dumps(release)}' > "$out" ;;
-              *) exit 22 ;;
+              *) {"cp " + str(tarball) + ' "$out"' if asset_ok else "exit 22"} ;;
             esac
             """
         )
     )
     fake_curl.chmod(0o755)
 
-    # The asset download fails in the fake, which stops the script after both requests were logged.
-    subprocess.run(
-        ["sh", "-c", script],
-        env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "TARGETARCH": "amd64"},
+    tmpdir = tmp_path / "tmp dir"  # a space must not break the curl arguments
+    tmpdir.mkdir()
+    result = subprocess.run(
+        [*shell, script],
+        env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "TARGETARCH": "amd64", "TMPDIR": str(tmpdir)},
         capture_output=True,
         text=True,
     )
-    api_line, asset_line = log.read_text().splitlines()
-    assert api_line.startswith("https://api.github.com/repos/canonical/pebble/releases/latest")
-    assert asset_line == f"https://github.com/canonical/pebble/releases/download/v1.2.3/{asset} "
-    if token:
-        assert api_line.endswith(" Authorization: Bearer s3cret")
-    else:
-        assert api_line.endswith(" ")
+
+    api, asset_call = [c.splitlines() for c in log.read_text().split("---\n")[:-1]]
+    assert result.returncode == (0 if asset_ok else 22)
+    assert (prefix / "bin" / "pebble").exists() == asset_ok
+    assert list(tmpdir.iterdir()) == []  # header file and temp dir are removed even on failure
+    assert api[0] == "-q"
+    assert "-fsS" in api and not {"-L", "--location"} & set(api)
+    assert ("Authorization: Bearer s3cret" in api) == (token == "s3cret")
+    assert not any(a in ("-H", "--header") or "Authorization" in a for a in asset_call)
+    assert "-fsSL" in asset_call
+    assert "s3cret" not in result.stdout + result.stderr
 
 
 def test_pebble_service_macros(environment_with_macros):
