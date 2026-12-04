@@ -1,11 +1,14 @@
 """Tests for ImageToolsPlugin's per-target publish Stage 1 helper (wait + create + soci)."""
 
+import json
+import textwrap
 from unittest.mock import MagicMock, patch
 
 import pytest
 
 from posit_bakery.error import BakeryToolRuntimeError
 from posit_bakery.plugins.builtin.imagetools.imagetools import _run_publish_stage1
+from posit_bakery.plugins.builtin.imagetools.oras import fetch_manifest_platforms
 
 pytestmark = [pytest.mark.unit]
 
@@ -15,6 +18,7 @@ def _target(uid="uid1", merge_sources=None, temp_registry="ghcr.io/posit-dev"):
     t.uid = uid
     t.get_merge_sources.return_value = merge_sources if merge_sources is not None else ["ghcr.io/x@sha256:a"]
     t.settings.temp_registry = temp_registry
+    t.get_merge_platforms.return_value = {"linux/amd64", "linux/arm64"}
     t.labels = {}
     # No real SociOptions configured anywhere -> get_soci_options_for_target resolves to
     # a disabled default without needing to iterate real option lists.
@@ -29,6 +33,15 @@ def _wait_ok(sources):
 
 def _wait_fail(sources):
     return MagicMock(success=False, ready=[], missing=sources, waited_seconds=600.0, error="still unreadable")
+
+
+@pytest.fixture(autouse=True)
+def _matching_platforms():
+    with patch(
+        "posit_bakery.plugins.builtin.imagetools.oras.fetch_manifest_platforms",
+        return_value={"linux/amd64", "linux/arm64"},
+    ) as m:
+        yield m
 
 
 class TestRunPublishStage1:
@@ -204,3 +217,89 @@ class TestRunPublishStage1:
         wait_ctor.return_value.run.assert_called_once_with(dry_run=False, runner=fake_runner)
         create_ctor.return_value.run.assert_called_once_with(dry_run=False, runner=fake_runner)
         resolve_digest.assert_called_once_with("oras", "ghcr.io/x/tmp:created", runner=fake_runner)
+
+
+class TestPlatformCheck:
+    def _run(self, target, actual, *, soci=False):
+        from posit_bakery.plugins.builtin.imagetools.options import SociOptions
+
+        if soci:
+            target.image_version.parent.options = [SociOptions(enabled=True)]
+        with (
+            patch(
+                "posit_bakery.plugins.builtin.imagetools.oras.OrasWaitForSourcesWorkflow",
+                return_value=MagicMock(run=MagicMock(return_value=_wait_ok(target.get_merge_sources()))),
+            ),
+            patch(
+                "posit_bakery.plugins.builtin.imagetools.oras.OrasIndexCreateWorkflow",
+                return_value=MagicMock(
+                    run=MagicMock(return_value=MagicMock(success=True, temp_ref="ghcr.io/x/tmp:created"))
+                ),
+            ),
+            patch(
+                "posit_bakery.plugins.builtin.imagetools.soci.SociConvertWorkflow",
+                return_value=MagicMock(
+                    run=MagicMock(return_value=MagicMock(success=True, destination_ref="ghcr.io/x/tmp:soci"))
+                ),
+            ),
+            patch(
+                "posit_bakery.plugins.builtin.imagetools.oras.fetch_manifest_platforms", return_value=actual
+            ) as fetch,
+            patch("posit_bakery.plugins.builtin.imagetools.oras.fetch_manifest_digest", return_value="sha256:e"),
+        ):
+            return _run_publish_stage1(target, "oras", "soci", dry_run=False), fetch
+
+    def test_missing_platform_fails_before_digest_resolve(self):
+        result, _ = self._run(_target(), {"linux/amd64"})
+        assert result.success is False
+        assert result.failed_phase == "platforms"
+        assert "linux/arm64" in result.error and "['linux/amd64']" in result.error
+        assert result.expected_digest is None
+
+    def test_checks_final_soci_ref(self):
+        result, fetch = self._run(_target(), {"linux/amd64", "linux/arm64"}, soci=True)
+        assert result.success is True
+        assert fetch.call_args.args[1] == "ghcr.io/x/tmp:soci"
+
+    def test_dry_run_skips_check(self):
+        target = _target()
+        with (
+            patch(
+                "posit_bakery.plugins.builtin.imagetools.oras.OrasWaitForSourcesWorkflow",
+                return_value=MagicMock(run=MagicMock(return_value=_wait_ok([]))),
+            ),
+            patch(
+                "posit_bakery.plugins.builtin.imagetools.oras.OrasIndexCreateWorkflow",
+                return_value=MagicMock(run=MagicMock(return_value=MagicMock(success=True, temp_ref="t"))),
+            ),
+            patch("posit_bakery.plugins.builtin.imagetools.oras.fetch_manifest_platforms") as fetch,
+        ):
+            result = _run_publish_stage1(target, "oras", "soci", dry_run=True)
+        assert result.success is True
+        fetch.assert_not_called()
+
+
+class TestFetchManifestPlatforms:
+    def test_ignores_soci_attestation_and_unknown_entries(self):
+        index = textwrap.dedent(
+            """\
+            {"manifests": [
+              {"platform": {"os": "linux", "architecture": "amd64"}},
+              {"platform": {"os": "linux", "architecture": "arm64", "variant": "v8"}},
+              {"artifactType": "application/vnd.amazon.soci.index.v2+json",
+               "platform": {"os": "linux", "architecture": "amd64"}},
+              {"platform": {"os": "unknown", "architecture": "unknown"},
+               "annotations": {"vnd.docker.reference.type": "attestation-manifest"}},
+              {"platform": {"os": "unknown", "architecture": "unknown"}}
+            ]}
+            """
+        )
+        assert json.loads(index)
+        with patch("posit_bakery.plugins.builtin.imagetools.oras.OrasManifestFetch") as cls:
+            cls.return_value.run.return_value = MagicMock(stdout=index.encode())
+            assert fetch_manifest_platforms("oras", "ref") == {"linux/amd64", "linux/arm64"}
+
+    def test_single_manifest_yields_no_platforms(self):
+        with patch("posit_bakery.plugins.builtin.imagetools.oras.OrasManifestFetch") as cls:
+            cls.return_value.run.return_value = MagicMock(stdout=b'{"config": {}}')
+            assert fetch_manifest_platforms("oras", "ref") == set()

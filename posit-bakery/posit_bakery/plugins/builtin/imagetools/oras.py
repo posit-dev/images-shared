@@ -242,6 +242,43 @@ def fetch_manifest_digest(
     return digest
 
 
+def fetch_manifest_platforms(
+    oras_bin: str,
+    reference: str,
+    *,
+    plain_http: bool = False,
+    runner: "CommandRunner | None" = None,
+) -> set[str]:
+    """Fetch an index and return the ``os/architecture`` of its image entries.
+
+    Variants are dropped (``arm64/v8`` -> ``arm64``) to match ``ImageTarget.get_merge_platforms``.
+    Non-image entries are ignored: those with an ``artifactType`` (e.g. SOCI indexes), buildx attestations
+    (``vnd.docker.reference.type`` annotation), and ``unknown/unknown`` platforms. A manifest that is not
+    an index yields an empty set.
+    """
+    fetch = OrasManifestFetch(oras_bin=oras_bin, reference=reference, plain_http=plain_http)
+    result = fetch.run(runner=runner)
+    try:
+        manifests = json.loads(result.stdout).get("manifests", [])
+    except (json.JSONDecodeError, AttributeError, UnicodeDecodeError) as e:
+        raise BakeryToolRuntimeError(
+            message=f"oras manifest for '{reference}' was not a valid JSON object",
+            tool_name="oras",
+            cmd=fetch.command,
+            stdout=result.stdout,
+            stderr=result.stderr,
+        ) from e
+    platforms = set()
+    for m in manifests:
+        if m.get("artifactType") or "vnd.docker.reference.type" in (m.get("annotations") or {}):
+            continue
+        platform = m.get("platform") or {}
+        os_arch = f"{platform.get('os')}/{platform.get('architecture')}"
+        if platform and os_arch != "unknown/unknown":
+            platforms.add(os_arch)
+    return platforms
+
+
 class OrasIndexCreateResult(BaseModel):
     """Result of an ORAS manifest-index-create phase."""
 
