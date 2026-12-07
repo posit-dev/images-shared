@@ -11,6 +11,7 @@ from posit_bakery.config.settings import BakerySettings, BakeryConfigFilter
 from posit_bakery.targets.selection import select_targets
 from posit_bakery.config.image.posit_product.const import ReleaseChannelEnum
 from posit_bakery.const import DevVersionInclusionEnum, GetTagsOutputFormat, MatrixVersionInclusionEnum
+from posit_bakery.error import BakeryFilterError
 from posit_bakery.log import stderr_console, stdout_console
 from posit_bakery.util import auto_path
 
@@ -152,6 +153,8 @@ def tags(
 
         stdout_console.print(json.dumps(data, indent=2))
 
+    except BakeryFilterError:
+        raise
     except Exception:
         log.exception("Failed to load bakery config")
         raise typer.Exit(code=1)

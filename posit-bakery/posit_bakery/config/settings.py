@@ -12,6 +12,8 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from posit_bakery.config.image.dev_version.spec import DevBuildSpec
 from posit_bakery.config.image.posit_product.const import ReleaseChannelEnum
 from posit_bakery.const import DevVersionInclusionEnum, MatrixVersionInclusionEnum
+from posit_bakery.error import BakeryFilterError
+from posit_bakery.util import compile_filter_regex, is_delimited_regex
 
 log = logging.getLogger(__name__)
 
@@ -33,13 +35,23 @@ class BakeryConfigFilter(BaseModel):
         list[str], Field(description="Exact image platform(s) to filter by, e.g. 'linux/amd64'.", default_factory=list)
     ]
 
+    # BakeryFilterError is not a ValueError, so pydantic re-raises it unwrapped and the CLI shows a usage error.
+    @field_validator("image_name", "image_variant", "image_os")
+    @classmethod
+    def _compile_regex(cls, value: str | None, info) -> str | None:
+        if value is not None and is_delimited_regex(value):
+            compile_filter_regex(value, param_hint=f"--{info.field_name.replace('_', '-')}")
+        return value
+
     @field_validator("image_platform")
     @classmethod
     def _platform_not_regex(cls, value: list[str]) -> list[str]:
         # Platforms flow into buildx --platform and dgoss, which cannot take a regex.
         for p in value:
-            if len(p) >= 2 and p.startswith("/") and p.endswith("/"):
-                raise ValueError(f"--image-platform must be an exact platform such as 'linux/amd64', not a regex: {p}")
+            if is_delimited_regex(p):
+                raise BakeryFilterError(
+                    f"must be an exact platform such as 'linux/amd64', not a regex: {p}", param_hint="--image-platform"
+                )
         return value
 
 

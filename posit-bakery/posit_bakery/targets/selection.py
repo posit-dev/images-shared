@@ -71,6 +71,18 @@ def select_targets(config: "BakeryConfig", settings: BakerySettings, *, sort: bo
         for v in (*i.versions, *([i.matrix] if i.matrix else []))
         for o in v.os or []
     }
+    platforms = {
+        p
+        for i in config.model.images
+        for v in (*i.versions, *([i.matrix] if i.matrix else []))
+        for o in v.os or []
+        for p in o.platforms
+    }
+    for p in settings.filter.image_platform:
+        if platforms and p not in platforms:
+            log.warning(
+                f"--image-platform '{p}' is not supported by any image; known platforms: {', '.join(sorted(platforms))}"
+            )
     for image in config.model.images:
         if settings.filter.image_name is not None and not filter_matches(
             settings.filter.image_name, image.name, image_names
@@ -144,14 +156,16 @@ def select_targets(config: "BakeryConfig", settings: BakerySettings, *, sort: bo
                     log.debug(f"Skipping version '{version.name}' in image '{image.name}': {reason}")
                 continue
             for variant in image.variants or [None]:
-                if settings.filter.image_variant is not None and not filter_matches(
-                    settings.filter.image_variant, variant.name, variant_names
-                ):
-                    log.debug(
-                        f"Skipping image variant '{variant.name}' in image '{image.name}' "
-                        f"due to not matching variant filter '{settings.filter.image_variant}'"
-                    )
-                    continue
+                if settings.filter.image_variant is not None:
+                    if variant is None:
+                        log.debug(f"Skipping image '{image.name}': it has no variants but --image-variant is set")
+                        continue
+                    if not filter_matches(settings.filter.image_variant, variant.name, variant_names):
+                        log.debug(
+                            f"Skipping image variant '{variant.name}' in image '{image.name}' "
+                            f"due to not matching variant filter '{settings.filter.image_variant}'"
+                        )
+                        continue
                 for _os in version.os or [None]:
                     if settings.filter.image_os is not None and _os is None:
                         log.warning(
@@ -230,7 +244,7 @@ def exit_if_no_targets(targets: list[ImageTarget], settings: BakerySettings, con
     """
     if targets:
         return
-    active = _describe_active_filters(settings)
+    active = describe_active_filters(settings)
     detail = f" matching {active}" if active else ""
     stderr_console.print(
         f"❌ No image targets to {context}{detail}. Check the --image-name, --image-version, "
@@ -241,7 +255,7 @@ def exit_if_no_targets(targets: list[ImageTarget], settings: BakerySettings, con
     raise typer.Exit(code=1)
 
 
-def _describe_active_filters(settings: BakerySettings) -> str:
+def describe_active_filters(settings: BakerySettings) -> str:
     """Render the set filters as a human-readable ``--flag value`` list."""
     f = settings.filter
     parts = [

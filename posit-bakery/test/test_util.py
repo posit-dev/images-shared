@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from posit_bakery import util
-from posit_bakery.error import BakeryToolNotFoundError
+from posit_bakery.error import BakeryFilterError, BakeryToolNotFoundError
 
 pytestmark = [
     pytest.mark.unit,
@@ -110,3 +110,9 @@ class TestFilterMatches:
             assert util.filter_matches("^con", "connect", ["connect"])
         assert [r.message.count("'^con'") for r in caplog.records].count(1) == 1
         assert len(caplog.records) == 2
+
+    @pytest.mark.parametrize("pattern", ["/[/", "//", "["])
+    def test_invalid_or_empty_regex_raises(self, pattern, monkeypatch):
+        monkeypatch.setattr(util, "_warned_filter_patterns", set())
+        with pytest.raises(BakeryFilterError):
+            util.filter_matches(pattern, "connect", ["connect"])

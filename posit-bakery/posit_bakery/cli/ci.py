@@ -14,10 +14,11 @@ from posit_bakery.config import BakeryConfig
 from posit_bakery.config.changeset import classify_changes, classify_bakery_yaml_diff, ImageChangeSet, MatrixSelection
 from posit_bakery.config.image.posit_product.const import ReleaseChannelEnum
 from posit_bakery.config.settings import BakerySettings, BakeryConfigFilter
-from posit_bakery.targets.selection import apply_recent_versions, select_targets
+from posit_bakery.targets.selection import apply_recent_versions, describe_active_filters, select_targets
 from posit_bakery.targets.ci_matrix import matrix_rows, BakeryCIMatrixFieldEnum
 from posit_bakery.config.image.version import ImageVersion
 from posit_bakery.const import DevVersionInclusionEnum, MatrixVersionInclusionEnum, SummaryOutputFormat
+from posit_bakery.error import BakeryFilterError
 from posit_bakery.image import BuildSummary
 from posit_bakery.log import stderr_console, stdout_console
 from posit_bakery.registry_management.dockerhub.readme import find_oversized_readmes, push_readmes
@@ -326,6 +327,11 @@ def matrix(
         # Keep bakery.yaml order: matrix rows (and so CI job order) follow the
         # config, newest version first by convention, not the string sort.
         targets = select_targets(c, settings, sort=False)
+        # Fail on filters that match nothing, like `build --plan`. Checked before change-aware filtering:
+        # an empty changeset is a legitimate empty matrix, and push CI passes the image name with --base-ref.
+        if (image_name is not None or image_version is not None) and not targets:
+            log.error(f"No matrix entries matched {describe_active_filters(settings)}")
+            raise typer.Exit(code=1)
 
         # Apply change-aware filtering if active
         if selection is not None:
@@ -363,13 +369,9 @@ def matrix(
         # Convert targets to matrix rows
         data = matrix_rows(targets, exclude=exclude)
 
-        if image_version is not None and not data:
-            log.error(f"No matrix entries matched --image-version '{image_version}'")
-            raise typer.Exit(code=1)
-
         stdout_console.print(json.dumps(data))
 
-    except typer.Exit:
+    except (typer.Exit, BakeryFilterError):
         raise
     except Exception:
         log.exception("Failed to load bakery config")

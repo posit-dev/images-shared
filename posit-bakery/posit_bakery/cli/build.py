@@ -7,7 +7,7 @@ import python_on_whales
 import typer
 
 from posit_bakery.build import build_targets as run_build_targets, bake_plan_json
-from posit_bakery.cli.common import with_verbosity_flags, with_temporary_storage, parse_dev_spec
+from posit_bakery.cli.common import normalize_platform, with_verbosity_flags, with_temporary_storage, parse_dev_spec
 from posit_bakery.config import BakeryConfig
 from posit_bakery.config.settings import BakeryConfigFilter, BakerySettings
 from posit_bakery.targets.selection import select_targets, exit_if_no_targets
@@ -212,7 +212,7 @@ def build(
         Optional[list[str]],
         typer.Option(
             show_default=False,
-            help="The exact image platform(s) to isolate builds to, e.g. 'linux/amd64' (regex not supported). "
+            help="The exact image platform(s) to isolate builds to, e.g. 'linux/amd64' or 'amd64' (regex not supported). "
             "Image build targets incompatible with the given platform(s) will be skipped.",
             rich_help_panel=RichHelpPanelEnum.FILTERS,
         ),
@@ -289,6 +289,8 @@ def build(
         log.warning("--dev-stream is deprecated, use --dev-channel instead.")
         if dev_channel is None:
             dev_channel = dev_stream
+    # Accept bare architectures like `amd64` and reject `/regex/`, matching `dgoss run` and the scan commands.
+    image_platform = [normalize_platform(p) for p in image_platform] if image_platform else image_platform
     settings = BakerySettings(
         filter=BakeryConfigFilter(
             image_name=image_name,
