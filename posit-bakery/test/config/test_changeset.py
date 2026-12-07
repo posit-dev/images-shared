@@ -296,6 +296,61 @@ images:
         assert not selection.full
         assert selection.images["workbench"].include_all_release
 
+    @staticmethod
+    def _non_matrix_yaml(constraint: str, dev: bool = True, extra_version: bool = False) -> str:
+        dev_block = "    devVersions:\n      - os: [{name: Ubuntu 22.04}]\n" if dev else ""
+        extra = '      - name: "2026.07.0"\n' if extra_version else ""
+        return (
+            "images:\n"
+            "  - name: workbench\n"
+            "    dependencyConstraints:\n"
+            f"      - dependency: R\n        constraint: {{latest: true, count: {constraint}}}\n"
+            f"{dev_block}"
+            "    versions:\n"
+            '      - name: "2026.06.0"\n'
+            "        latest: true\n"
+            f"{extra}"
+        )
+
+    def test_image_dependency_constraints_change_includes_dev_when_declared(self):
+        selection = classify_bakery_yaml_diff(self._non_matrix_yaml("1"), self._non_matrix_yaml("2"))
+
+        cs = selection.images["workbench"]
+        assert cs.include_all_release
+        assert cs.include_dev
+
+    def test_image_dependency_constraints_change_skips_dev_when_not_declared(self):
+        selection = classify_bakery_yaml_diff(
+            self._non_matrix_yaml("1", dev=False), self._non_matrix_yaml("2", dev=False)
+        )
+
+        cs = selection.images["workbench"]
+        assert cs.include_all_release
+        assert not cs.include_dev
+
+    def test_adding_dev_versions_block_includes_dev(self):
+        selection = classify_bakery_yaml_diff(
+            self._non_matrix_yaml("1", dev=False), self._non_matrix_yaml("1", dev=True)
+        )
+
+        assert selection.images["workbench"].include_dev
+
+    def test_removing_dev_versions_block_includes_dev(self):
+        selection = classify_bakery_yaml_diff(
+            self._non_matrix_yaml("1", dev=True), self._non_matrix_yaml("1", dev=False)
+        )
+
+        assert selection.images["workbench"].include_dev
+
+    def test_version_only_change_does_not_include_dev(self):
+        selection = classify_bakery_yaml_diff(
+            self._non_matrix_yaml("1"), self._non_matrix_yaml("1", extra_version=True)
+        )
+
+        cs = selection.images["workbench"]
+        assert cs.versions == {"2026.07.0"}
+        assert not cs.include_dev
+
     def test_mixed_version_and_other_field_change_falls_back_to_include_all_release(self):
         old = """
 images:

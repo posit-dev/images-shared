@@ -114,6 +114,9 @@ def _classify_versions_diff(cs: ImageChangeSet, old_image: dict, new_image: dict
     new_rest = {k: v for k, v in new_image.items() if k != "versions"}
     if old_rest != new_rest:
         cs.include_all_release = True
+        # Dev versions inherit image-level config (e.g. dependencyConstraints),
+        # and may themselves have been added or removed.
+        cs.include_dev = cs.include_dev or bool(old_image.get("devVersions") or new_image.get("devVersions"))
         return
 
     old_versions = _index_by_key(old_image.get("versions"), "name")
