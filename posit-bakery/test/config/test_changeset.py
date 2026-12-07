@@ -1,4 +1,5 @@
 import subprocess
+import textwrap
 import types
 from pathlib import Path
 
@@ -295,6 +296,68 @@ images:
 
         assert not selection.full
         assert selection.images["workbench"].include_all_release
+
+    @staticmethod
+    def _workbench_yaml(*, count: int = 1, dev: bool = True, extra_version: bool = False) -> str:
+        """A non-matrix image modeled on images-workbench' bakery.yaml."""
+        dev_block = textwrap.dedent("""\
+            devVersions:
+              - sourceType: stream
+                product: workbench
+                channel: daily
+                os:
+                  - name: Ubuntu 24.04
+                    primary: true
+        """)
+        extra = '  - name: "2026.07.0"\n' if extra_version else ""
+        return (
+            "images:\n"
+            "  - name: workbench\n"
+            + textwrap.indent(
+                textwrap.dedent(f"""\
+                    dependencyConstraints:
+                      - dependency: R
+                        constraint:
+                          latest: true
+                          count: {count}
+                """),
+                "    ",
+            )
+            + (textwrap.indent(dev_block, "    ") if dev else "")
+            + "    versions:\n"
+            + '      - name: "2026.06.0"\n'
+            + "        latest: true\n"
+            + textwrap.indent(extra, "    ")
+        )
+
+    def test_image_dependency_constraints_change_includes_dev_when_declared(self):
+        selection = classify_bakery_yaml_diff(self._workbench_yaml(count=1), self._workbench_yaml(count=2))
+
+        cs = selection.images["workbench"]
+        assert cs.include_all_release
+        assert cs.include_dev
+
+    def test_image_dependency_constraints_change_skips_dev_when_not_declared(self):
+        selection = classify_bakery_yaml_diff(
+            self._workbench_yaml(count=1, dev=False), self._workbench_yaml(count=2, dev=False)
+        )
+
+        cs = selection.images["workbench"]
+        assert cs.include_all_release
+        assert not cs.include_dev
+
+    @pytest.mark.parametrize("old_dev, new_dev", [(False, True), (True, False)])
+    def test_adding_or_removing_dev_versions_includes_dev(self, old_dev, new_dev):
+        selection = classify_bakery_yaml_diff(self._workbench_yaml(dev=old_dev), self._workbench_yaml(dev=new_dev))
+
+        assert selection.images["workbench"].include_dev
+
+    def test_version_only_change_does_not_include_dev(self):
+        selection = classify_bakery_yaml_diff(self._workbench_yaml(), self._workbench_yaml(extra_version=True))
+
+        cs = selection.images["workbench"]
+        assert cs.versions == {"2026.07.0"}
+        assert not cs.include_dev
 
     def test_mixed_version_and_other_field_change_falls_back_to_include_all_release(self):
         old = """
