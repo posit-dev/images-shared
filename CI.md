@@ -85,7 +85,7 @@ Order (applied identically to the weekly Sunday window and the daily window): `i
 
 ## `bakery-build-native.yml`
 
-Builds, tests, and pushes images on native hardware. Each `{image, version, platform}` combination builds on its own runner and pushes to a temporary GHCR registry. A `merge` job then combines them into multi-platform manifests using `bakery ci publish` (the `bakery ci merge` alias still works), and a `readme` job pushes Docker Hub READMEs after a successful push. A `summary` job always runs last -- even if a build or the merge failed -- and merges every job's `--summary` artifact into one report on the run's Summary page.
+Builds, tests, and pushes images on native hardware. Each `{image, version, platform}` combination builds on its own runner and pushes to a temporary GHCR registry. A `merge` job then combines them into multi-platform manifests using `bakery ci publish` (the `bakery ci merge` alias still works), and a `readme` job pushes Docker Hub READMEs after a successful push. A `summary` job always runs last -- even if a build or the merge failed -- and merges every job's `--summary` artifact into one report on the run's Summary page. Each build job also runs `bakery ci vulnerability-report` after the scans and uploads a sanitized `*-vulnerabilities.json` artifact (14-day retention).
 
 ### Inputs
 

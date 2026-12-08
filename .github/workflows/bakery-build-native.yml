@@ -634,6 +634,34 @@ jobs:
             --metadata-file "./${IMAGE_NAME}-${IMAGE_VERSION}-${NORMALIZED_PLATFORM}-metadata.json" \
             --context "$CONTEXT"
 
+      # Scan steps are skipped (never run) when the build failed, so requiring one
+      # of them to have run also guarantees the metadata file exists.
+      - name: Build vulnerability report
+        if: ${{ !cancelled() && (steps.trivy-scan.outcome != 'skipped' || steps.wiz-scan.outcome != 'skipped') }}
+        env:
+          IMAGE_NAME: ${{ matrix.img.image }}
+          IMAGE_VERSION: ${{ matrix.img.version }}
+          NORMALIZED_PLATFORM: ${{ steps.normalize-platform.outputs.platform }}
+          CONTEXT: ${{ inputs.context }}
+          TRIVY_OUTCOME: ${{ steps.trivy-scan.outcome }}
+          WIZ_OUTCOME: ${{ steps.wiz-scan.outcome }}
+        run: |
+          bakery ci vulnerability-report \
+            "./${IMAGE_NAME}-${IMAGE_VERSION}-${NORMALIZED_PLATFORM}-metadata.json" \
+            --context "$CONTEXT" \
+            --scan-outcome "trivy=$TRIVY_OUTCOME" \
+            --scan-outcome "wizcli=$WIZ_OUTCOME" \
+            --output "./${IMAGE_NAME}-${IMAGE_VERSION}-${NORMALIZED_PLATFORM}-vulnerabilities.json"
+
+      - name: Upload Vulnerability Report
+        if: ${{ !cancelled() && (steps.trivy-scan.outcome != 'skipped' || steps.wiz-scan.outcome != 'skipped') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: "${{ steps.artifact-scope.outputs.hash }}-${{ matrix.img.image }}-${{ matrix.img.version }}-${{ steps.normalize-platform.outputs.platform }}-vulnerabilities"
+          path: "./${{ matrix.img.image }}-${{ matrix.img.version }}-${{ steps.normalize-platform.outputs.platform }}-vulnerabilities.json"
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload Metadata
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:

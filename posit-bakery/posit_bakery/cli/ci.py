@@ -22,6 +22,12 @@ from posit_bakery.image import BuildSummary
 from posit_bakery.log import stderr_console, stdout_console
 from posit_bakery.registry_management.dockerhub.readme import find_oversized_readmes, push_readmes
 from posit_bakery.util import auto_path
+from posit_bakery.vulnerability_report import (
+    OUTCOME_VALUES,
+    TOOLS,
+    VulnerabilityReportError,
+    build_vulnerability_report,
+)
 
 app = typer.Typer(no_args_is_help=True)
 log = logging.getLogger(__name__)
@@ -698,3 +704,43 @@ def summary(
             stderr_console.print(f"⚠️  Skipping unreadable summary file '{f}': {e}")
     combined = BuildSummary.merge(summaries)
     output.write_text(combined.to_markdown(disclaimer=disclaimer))
+
+
+def _parse_scan_outcomes(values: list[str]) -> dict[str, str]:
+    outcomes = {}
+    for value in values:
+        tool, _, outcome = value.partition("=")
+        if tool not in TOOLS or outcome not in OUTCOME_VALUES:
+            raise typer.BadParameter(
+                f"expected TOOL=OUTCOME with TOOL in {sorted(TOOLS)} and OUTCOME in {sorted(OUTCOME_VALUES)}"
+            )
+        outcomes[tool] = outcome
+    return outcomes
+
+
+@app.command(name="vulnerability-report")
+@with_verbosity_flags
+def vulnerability_report(
+    metadata_file: Annotated[Path, typer.Argument(help="Path to the build metadata JSON file for one platform build.")],
+    output: Annotated[Path, typer.Option("--output", help="Path to write the JSON vulnerability report to.")],
+    context: Annotated[
+        Path, typer.Option(help="The root path to use. Scan results are read from `<context>/results`.")
+    ] = auto_path(),
+    scan_outcome: Annotated[
+        Optional[list[str]],
+        typer.Option(
+            "--scan-outcome",
+            help="Outcome of a scanner step as TOOL=OUTCOME (repeatable). Tools: trivy, wizcli. "
+            "Outcomes: success, failure, skipped, cancelled. Omitted tools are reported as skipped.",
+        ),
+    ] = None,
+) -> None:
+    """Write a sanitized JSON vulnerability report from Trivy and Wiz scan results."""
+    outcomes = _parse_scan_outcomes(scan_outcome or [])
+    try:
+        report = build_vulnerability_report(metadata_file, context / "results", outcomes)
+    except VulnerabilityReportError as e:
+        stderr_console.print(f"❌ {e}")
+        raise typer.Exit(1)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(report, indent=2) + "\n")
