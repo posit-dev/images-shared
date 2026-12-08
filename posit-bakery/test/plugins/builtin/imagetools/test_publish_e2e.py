@@ -87,6 +87,7 @@ def _target(registry: str, sources: list[str]) -> MagicMock:
     t.settings.temp_registry = registry
     t.labels = {"org.opencontainers.image.title": "Test Image"}
     t.get_merge_sources.return_value = sources
+    t.get_merge_platforms.return_value = {f"linux/{a}" for a in PLATFORMS}
     t.image_version = MagicMock()
     t.image_version.parent.options = []
     t.image_variant = MagicMock()

@@ -103,6 +103,7 @@ def _fake_target(uid: str, merge_sources: list[str] | None = None):
     # Default: no merge sources, which skips Stage 1 (wait + index-create +
     # soci-convert) entirely for this target.
     t.get_merge_sources.return_value = merge_sources or []
+    t.get_merge_platforms.return_value = {"linux/amd64"}
     # A bare MagicMock's `.image_version.parent.options` / `.image_variant.options`
     # iterate as empty (MagicMock auto-configures __iter__ to `iter([])`), so
     # get_soci_options_for_target(t) resolves to a real, defaulted SociOptions
@@ -170,6 +171,7 @@ def test_publish_runs_stage1_per_target_then_copies_in_order(tmp_path):
             "posit_bakery.plugins.builtin.imagetools.oras.fetch_manifest_digest",
             return_value="sha256:expected",
         ),
+        patch("posit_bakery.plugins.builtin.imagetools.oras.fetch_manifest_platforms", return_value={"linux/amd64"}),
         _bypass_pydantic_init(OrasIndexCopyWorkflow),
         patch("posit_bakery.plugins.builtin.imagetools.oras.OrasIndexCopyWorkflow.run", fake_copy_run, create=True),
         patch(
@@ -228,6 +230,7 @@ def test_publish_isolates_one_targets_create_failure_from_others(tmp_path):
             "posit_bakery.plugins.builtin.imagetools.oras.fetch_manifest_digest",
             return_value="sha256:expected",
         ),
+        patch("posit_bakery.plugins.builtin.imagetools.oras.fetch_manifest_platforms", return_value={"linux/amd64"}),
         _bypass_pydantic_init(OrasIndexCopyWorkflow),
         patch("posit_bakery.plugins.builtin.imagetools.oras.OrasIndexCopyWorkflow.run", fake_copy_run, create=True),
         patch(
@@ -464,6 +467,7 @@ def test_publish_summary_records_verified_digest_and_refs(tmp_path):
             return_value=MagicMock(run=MagicMock(return_value=MagicMock(success=True, temp_ref="tmp:x"))),
         ),
         patch("posit_bakery.plugins.builtin.imagetools.oras.fetch_manifest_digest", return_value="sha256:abc"),
+        patch("posit_bakery.plugins.builtin.imagetools.oras.fetch_manifest_platforms", return_value={"linux/amd64"}),
         _bypass_pydantic_init(OrasIndexCopyWorkflow),
         patch.object(OrasIndexCopyWorkflow, "run", return_value=Mock(success=True)),
         _bypass_pydantic_init(OrasIndexVerifyWorkflow),

@@ -818,12 +818,9 @@ class ImageTarget(BaseModel):
 
         return image
 
-    def get_merge_sources(self) -> list[str]:
-        """Get the list of source image references to use for merging.
-
-        Sources collected will be the most recent artifact for each platform represented in the build metadata.
-        """
-        sources = []
+    def _merge_source_entries(self) -> list[tuple[str | None, str]]:
+        """Return ``(platform, ref)`` for the most recent build metadata of each platform."""
+        entries = []
         sorted_metadata = sorted(self.build_metadata, key=lambda x: x.created_at, reverse=True)
         collected_platforms = set()
         for metadata in sorted_metadata:
@@ -835,7 +832,18 @@ class ImageTarget(BaseModel):
                 # can't be merged; skip it rather than emitting a null source.
                 continue
             if metadata.platform not in collected_platforms:
-                sources.append(ref)
+                entries.append((metadata.platform, ref))
                 collected_platforms.add(metadata.platform)
 
-        return sources
+        return entries
+
+    def get_merge_sources(self) -> list[str]:
+        """Get the list of source image references to use for merging.
+
+        Sources collected will be the most recent artifact for each platform represented in the build metadata.
+        """
+        return [ref for _, ref in self._merge_source_entries()]
+
+    def get_merge_platforms(self) -> set[str]:
+        """Get the ``os/architecture`` platforms of the merge sources, e.g. ``{"linux/amd64", "linux/arm64"}``."""
+        return {"/".join(platform.split("/")[:2]) for platform, _ in self._merge_source_entries() if platform}
