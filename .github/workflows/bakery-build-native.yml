@@ -72,6 +72,10 @@ on:
         default: false
         required: false
         type: boolean
+      upload-vulnerability-report:
+        description: "Generate and upload a sanitized vulnerability report without changing scan behavior"
+        default: false
+        type: boolean
       retry:
         description: "Number of times to retry a failed build [default: 1]"
         default: 1
@@ -639,7 +643,7 @@ jobs:
       - name: Build vulnerability report
         id: vulnerability-report
         continue-on-error: true  # audit-only like the scans; an exporter failure must not block publishing
-        if: ${{ !cancelled() && (steps.trivy-scan.outcome != 'skipped' || steps.wiz-scan.outcome != 'skipped') }}
+        if: ${{ !cancelled() && inputs.upload-vulnerability-report && (steps.trivy-scan.outcome != 'skipped' || steps.wiz-scan.outcome != 'skipped') }}
         env:
           IMAGE_NAME: ${{ matrix.img.image }}
           IMAGE_VERSION: ${{ matrix.img.version }}
