@@ -141,6 +141,23 @@ class TrivyCommand(BaseModel):
         ]
 
     @property
+    def cyclonedx_results_file(self) -> Path:
+        return self.results_file.with_suffix(".cdx.json")
+
+    @property
+    def cyclonedx_convert_command(self) -> list[str]:
+        """Render `cyclonedx_results_file` from the JSON report without rescanning."""
+        return [
+            self.trivy_bin,
+            "convert",
+            "--format",
+            "cyclonedx",
+            "--output",
+            str(self.cyclonedx_results_file),
+            str(self.json_results_file),
+        ]
+
+    @property
     def resolved_failure_severity(self) -> list[str] | None:
         """Resolve the failure-severity threshold used by TrivySuite to compute breach status.
 

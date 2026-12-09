@@ -113,14 +113,16 @@ class TrivySuite:
             # The scan writes JSON; the results table reads SARIF. A failed convert
             # leaves no SARIF and is reported below like any other missing report.
             if trivy_command.json_results_file.exists():
-                log.debug(f"[bright_black]Executing trivy command: {' '.join(trivy_command.convert_command)}")
-                subprocess.run(
-                    trivy_command.convert_command,
-                    env=run_env,
-                    cwd=self.context,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                )
+                # The CycloneDX file is an extra artifact; its failure never affects the verdict.
+                for convert_command in (trivy_command.convert_command, trivy_command.cyclonedx_convert_command):
+                    log.debug(f"[bright_black]Executing trivy command: {' '.join(convert_command)}")
+                    subprocess.run(
+                        convert_command,
+                        env=run_env,
+                        cwd=self.context,
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                    )
 
             # Attempt to parse the SARIF report regardless of exit code: trivy's own
             # `--exit-code` gate returns non-zero on a severity breach even though the scan

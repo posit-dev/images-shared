@@ -222,6 +222,7 @@ class TestTrivySuiteRun:
             expected.append(command.command)
             if results_payload is not None:
                 expected.append(command.convert_command)
+                expected.append(command.cyclonedx_convert_command)
         assert calls == expected
 
     def test_mixed_batch_returns_error_group_with_matching_exit_codes(self, get_tmpconfig):
@@ -242,7 +243,7 @@ class TestTrivySuiteRun:
 
         def _run(cmd, *_args, **_kwargs):
             results_file = Path(cmd[cmd.index("--output") + 1])
-            returncode, results_payload = outcomes[results_file.stem]
+            returncode, results_payload = outcomes[results_file.stem.removesuffix(".cdx")]
             return trivy_stub(returncode, results_payload)(cmd, *_args, **_kwargs)
 
         with patch(f"{SUITE_LOGGER}.subprocess.run", side_effect=_run):

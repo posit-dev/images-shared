@@ -49,6 +49,23 @@ class TestTrivyCommand:
             str(cmd.json_results_file),
         ]
 
+    def test_cyclonedx_convert_command_renders_cdx_from_json(self, basic_standard_image_target):
+        results_dir = basic_standard_image_target.context.base_path / "results" / "trivy"
+        cmd = TrivyCommand.from_image_target(
+            image_target=basic_standard_image_target,
+            results_dir=results_dir,
+        )
+        assert cmd.cyclonedx_results_file == cmd.results_file.with_suffix(".cdx.json")
+        assert cmd.cyclonedx_convert_command == [
+            cmd.trivy_bin,
+            "convert",
+            "--format",
+            "cyclonedx",
+            "--output",
+            str(cmd.cyclonedx_results_file),
+            str(cmd.json_results_file),
+        ]
+
     def test_command_ends_with_digest_ref(self, basic_standard_image_target):
         """Test that the last element is the tag-free digest ref for the target platform."""
         results_dir = basic_standard_image_target.context.base_path / "results" / "trivy"

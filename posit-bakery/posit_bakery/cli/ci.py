@@ -26,7 +26,7 @@ from posit_bakery.vulnerability_report import (
     OUTCOME_VALUES,
     TOOLS,
     VulnerabilityReportError,
-    build_vulnerability_report,
+    write_vulnerability_artifacts,
 )
 
 app = typer.Typer(no_args_is_help=True)
@@ -722,7 +722,9 @@ def _parse_scan_outcomes(values: list[str]) -> dict[str, str]:
 @with_verbosity_flags
 def vulnerability_report(
     metadata_file: Annotated[Path, typer.Argument(help="Path to the build metadata JSON file for one platform build.")],
-    output: Annotated[Path, typer.Option("--output", help="Path to write the JSON vulnerability report to.")],
+    output_dir: Annotated[
+        Path, typer.Option("--output-dir", help="Directory to write `<uid>.sarif` and the CycloneDX files to.")
+    ],
     context: Annotated[
         Path, typer.Option(help="The root path to use. Scan results are read from `<context>/results`.")
     ] = auto_path(),
@@ -737,18 +739,23 @@ def vulnerability_report(
     image_platform: Annotated[
         str | None, typer.Option(help="Build platform to use when metadata does not specify one (e.g. linux/amd64).")
     ] = None,
+    wiz_version: Annotated[
+        str | None, typer.Option(help="Wiz CLI version to record in the SARIF; wizcli omits it from its own output.")
+    ] = None,
 ) -> None:
-    """Write a sanitized JSON vulnerability report from Trivy and Wiz scan results."""
+    """Write SARIF and CycloneDX vulnerability files from Trivy and Wiz scan results."""
     outcomes = _parse_scan_outcomes(scan_outcome or [])
     try:
-        report = build_vulnerability_report(
+        warnings = write_vulnerability_artifacts(
             metadata_file,
             context / "results",
             outcomes,
+            output_dir,
             fallback_platform=normalize_platform(image_platform) if image_platform else None,
+            wiz_version=wiz_version,
         )
     except VulnerabilityReportError as e:
         stderr_console.print(f"❌ {e}")
         raise typer.Exit(1)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(report, indent=2) + "\n")
+    for w in warnings:
+        stderr_console.print(f"⚠️  {w}")
