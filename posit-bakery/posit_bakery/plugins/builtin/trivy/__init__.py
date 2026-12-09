@@ -211,7 +211,7 @@ class TrivyPlugin(BakeryToolPlugin):
 
             \b
             Runs `trivy image` against each image target in the project.
-            Results are written as SARIF files to the `results/trivy/` directory.
+            Results are written as JSON and SARIF files to the `results/trivy/` directory.
 
             \b
             Images are expected to be available to the local Docker daemon. It is advised

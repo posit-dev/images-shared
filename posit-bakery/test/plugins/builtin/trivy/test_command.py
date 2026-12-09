@@ -23,16 +23,31 @@ class TestTrivyCommand:
         assert cmd.results_file == results_dir / "test-image" / f"{basic_standard_image_target.uid}.sarif"
 
     def test_command_includes_format_and_output(self, basic_standard_image_target):
-        """Test that --format sarif and --output <results_file> are always present."""
+        """The scan writes JSON next to the SARIF results file."""
         results_dir = basic_standard_image_target.context.base_path / "results" / "trivy"
         cmd = TrivyCommand.from_image_target(
             image_target=basic_standard_image_target,
             results_dir=results_dir,
         )
-        assert "--format" in cmd.command
-        assert cmd.command[cmd.command.index("--format") + 1] == "sarif"
-        assert "--output" in cmd.command
-        assert cmd.command[cmd.command.index("--output") + 1] == str(cmd.results_file)
+        assert cmd.json_results_file == cmd.results_file.with_suffix(".json")
+        assert cmd.command[cmd.command.index("--format") + 1] == "json"
+        assert cmd.command[cmd.command.index("--output") + 1] == str(cmd.json_results_file)
+
+    def test_convert_command_renders_sarif_from_json(self, basic_standard_image_target):
+        results_dir = basic_standard_image_target.context.base_path / "results" / "trivy"
+        cmd = TrivyCommand.from_image_target(
+            image_target=basic_standard_image_target,
+            results_dir=results_dir,
+        )
+        assert cmd.convert_command == [
+            cmd.trivy_bin,
+            "convert",
+            "--format",
+            "sarif",
+            "--output",
+            str(cmd.results_file),
+            str(cmd.json_results_file),
+        ]
 
     def test_command_ends_with_digest_ref(self, basic_standard_image_target):
         """Test that the last element is the tag-free digest ref for the target platform."""
