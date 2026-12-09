@@ -56,7 +56,7 @@ on:
         required: false
         type: string
       trivy-scan:
-        description: "Scan built images with trivy and upload a sanitized vulnerability report [default: false]"
+        description: "Scan built images with trivy and upload a sanitized SARIF file [default: false]"
         default: false
         required: false
         type: boolean
@@ -416,15 +416,17 @@ jobs:
             --context "$BAKERY_CONTEXT" \
             --image-platform "$IMAGE_PLATFORM" \
             --scan-outcome "trivy=$TRIVY_OUTCOME" \
-            --output "./${IMAGE_NAME}-${IMAGE_VERSION}-${NORMALIZED_PLATFORM}-vulnerabilities.json"
+            --output-dir "./${IMAGE_NAME}-${IMAGE_VERSION}-${NORMALIZED_PLATFORM}-vulnerabilities"
 
       - name: Upload Vulnerability Report
+        continue-on-error: true  # audit-only; an upload failure must not block publishing
         if: ${{ !cancelled() && steps.vulnerability-report.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: "${{ steps.artifact-scope.outputs.hash }}-${{ matrix.img.image }}-${{ matrix.img.version }}-${{ steps.normalize-platform.outputs.platform }}-vulnerabilities"
-          path: "./${{ matrix.img.image }}-${{ matrix.img.version }}-${{ steps.normalize-platform.outputs.platform }}-vulnerabilities.json"
+          path: "./${{ matrix.img.image }}-${{ matrix.img.version }}-${{ steps.normalize-platform.outputs.platform }}-vulnerabilities/*.sarif"
           if-no-files-found: error
+          overwrite: 'true'
           retention-days: 3
 
   build-test-result:

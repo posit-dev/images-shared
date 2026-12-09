@@ -73,7 +73,7 @@ on:
         required: false
         type: boolean
       upload-vulnerability-report:
-        description: "Generate and upload a sanitized vulnerability report without changing scan behavior"
+        description: "Upload a sanitized SARIF file of scan results without changing scan behavior"
         default: false
         type: boolean
       retry:
@@ -653,21 +653,26 @@ jobs:
           TRIVY_OUTCOME: ${{ steps.trivy-scan.outcome }}
           WIZ_OUTCOME: ${{ steps.wiz-scan.outcome }}
         run: |
+          # wizcli omits its version from its own SARIF; empty when the binary is absent.
+          WIZ_VERSION=$("${GITHUB_WORKSPACE}/tools/wizcli" version 2>/dev/null | sed -n 's/^Wiz CLI v\([^,]*\),.*/\1/p' || true)
           bakery ci vulnerability-report \
             "./${IMAGE_NAME}-${IMAGE_VERSION}-${NORMALIZED_PLATFORM}-metadata.json" \
             --context "$CONTEXT" \
             --image-platform "$IMAGE_PLATFORM" \
             --scan-outcome "trivy=$TRIVY_OUTCOME" \
             --scan-outcome "wizcli=$WIZ_OUTCOME" \
-            --output "./${IMAGE_NAME}-${IMAGE_VERSION}-${NORMALIZED_PLATFORM}-vulnerabilities.json"
+            --wiz-version "$WIZ_VERSION" \
+            --output-dir "./${IMAGE_NAME}-${IMAGE_VERSION}-${NORMALIZED_PLATFORM}-vulnerabilities"
 
       - name: Upload Vulnerability Report
+        continue-on-error: true  # audit-only; an upload failure must not block publishing
         if: ${{ !cancelled() && steps.vulnerability-report.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: "${{ steps.artifact-scope.outputs.hash }}-${{ matrix.img.image }}-${{ matrix.img.version }}-${{ steps.normalize-platform.outputs.platform }}-vulnerabilities"
-          path: "./${{ matrix.img.image }}-${{ matrix.img.version }}-${{ steps.normalize-platform.outputs.platform }}-vulnerabilities.json"
+          path: "./${{ matrix.img.image }}-${{ matrix.img.version }}-${{ steps.normalize-platform.outputs.platform }}-vulnerabilities/*.sarif"
           if-no-files-found: error
+          overwrite: 'true'
           retention-days: 14
 
       - name: Upload Metadata
