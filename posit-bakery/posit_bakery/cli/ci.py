@@ -9,7 +9,7 @@ from typing import Annotated, Optional
 import typer
 from pydantic import ValidationError
 
-from posit_bakery.cli.common import with_verbosity_flags, parse_dev_spec
+from posit_bakery.cli.common import normalize_platform, with_verbosity_flags, parse_dev_spec
 from posit_bakery.config import BakeryConfig
 from posit_bakery.config.changeset import classify_changes, classify_bakery_yaml_diff, ImageChangeSet, MatrixSelection
 from posit_bakery.config.image.posit_product.const import ReleaseChannelEnum
@@ -734,11 +734,19 @@ def vulnerability_report(
             "Outcomes: success, failure, skipped, cancelled. Omitted tools are reported as skipped.",
         ),
     ] = None,
+    image_platform: Annotated[
+        str | None, typer.Option(help="Build platform to use when metadata does not specify one (e.g. linux/amd64).")
+    ] = None,
 ) -> None:
     """Write a sanitized JSON vulnerability report from Trivy and Wiz scan results."""
     outcomes = _parse_scan_outcomes(scan_outcome or [])
     try:
-        report = build_vulnerability_report(metadata_file, context / "results", outcomes)
+        report = build_vulnerability_report(
+            metadata_file,
+            context / "results",
+            outcomes,
+            fallback_platform=normalize_platform(image_platform) if image_platform else None,
+        )
     except VulnerabilityReportError as e:
         stderr_console.print(f"❌ {e}")
         raise typer.Exit(1)

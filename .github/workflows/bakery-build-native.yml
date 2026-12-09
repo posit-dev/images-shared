@@ -645,12 +645,14 @@ jobs:
           IMAGE_VERSION: ${{ matrix.img.version }}
           NORMALIZED_PLATFORM: ${{ steps.normalize-platform.outputs.platform }}
           CONTEXT: ${{ inputs.context }}
+          IMAGE_PLATFORM: ${{ matrix.img.platform }}
           TRIVY_OUTCOME: ${{ steps.trivy-scan.outcome }}
           WIZ_OUTCOME: ${{ steps.wiz-scan.outcome }}
         run: |
           bakery ci vulnerability-report \
             "./${IMAGE_NAME}-${IMAGE_VERSION}-${NORMALIZED_PLATFORM}-metadata.json" \
             --context "$CONTEXT" \
+            --image-platform "$IMAGE_PLATFORM" \
             --scan-outcome "trivy=$TRIVY_OUTCOME" \
             --scan-outcome "wizcli=$WIZ_OUTCOME" \
             --output "./${IMAGE_NAME}-${IMAGE_VERSION}-${NORMALIZED_PLATFORM}-vulnerabilities.json"
