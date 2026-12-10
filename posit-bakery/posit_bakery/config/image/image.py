@@ -152,6 +152,13 @@ class Image(BakeryPathMixin, BakeryYAMLModel):
             description="List of tag patterns for this image.",
         ),
     ]
+    extraTagPatterns: Annotated[
+        list[TagPattern],
+        Field(
+            default_factory=list,
+            description="List of tag patterns appended to tagPatterns (including the defaults) for this image.",
+        ),
+    ]
     buildTarget: Annotated[
         str | None,
         Field(default=None, description="Target build stage for the Docker --target flag."),
