@@ -15,6 +15,7 @@ from posit_bakery.config.image.posit_product.const import ReleaseChannelEnum
 from posit_bakery.config.registry import BaseRegistry
 from posit_bakery.config.registry import Registry
 from posit_bakery.config.shared import BakeryPathMixin, BakeryYAMLModel
+from posit_bakery.config.tag import TagPattern
 from posit_bakery.const import DevVersionInclusionEnum, JINJA2_TEMPLATE_EXTENSIONS
 from .build_os import DEFAULT_PLATFORMS, TargetPlatform
 from .parsed_version import ParsedVersion
@@ -121,6 +122,14 @@ class ImageVersion(BakeryPathMixin, BakeryYAMLModel):
     buildTarget: Annotated[
         str | None,
         Field(default=None, description="Target build stage for the Docker --target flag."),
+    ]
+    tagPatterns: Annotated[
+        list[TagPattern] | None,
+        Field(default=None, description="Tag patterns to use in place of the image's tagPatterns for this version."),
+    ]
+    extraTagPatterns: Annotated[
+        list[TagPattern],
+        Field(default_factory=list, description="Tag patterns appended to the inherited patterns for this version."),
     ]
     metadata: Annotated[
         dict[str, Any],

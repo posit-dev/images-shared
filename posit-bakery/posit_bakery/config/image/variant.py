@@ -45,7 +45,16 @@ class ImageVariant(BakeryYAMLModel):
         ),
     ]
     tagPatterns: Annotated[
-        list[TagPattern], Field(default_factory=list, description="List of tag patterns for this variant.")
+        list[TagPattern],
+        Field(
+            default_factory=list,
+            description="List of tag patterns appended to the image's patterns for this variant. Equivalent to "
+            "extraTagPatterns.",
+        ),
+    ]
+    extraTagPatterns: Annotated[
+        list[TagPattern],
+        Field(default_factory=list, description="List of tag patterns appended to the image's patterns."),
     ]
     options: Annotated[
         list[ToolField],

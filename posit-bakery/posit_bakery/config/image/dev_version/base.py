@@ -11,6 +11,7 @@ from posit_bakery.config.image.version import ImageVersion
 from posit_bakery.config.image.version_os import ImageVersionOS
 from posit_bakery.config.registry import BaseRegistry, Registry
 from posit_bakery.config.shared import BakeryYAMLModel
+from posit_bakery.config.tag import TagPattern
 
 log = logging.getLogger(__name__)
 
@@ -39,6 +40,18 @@ class BaseImageDevelopmentVersion(BakeryYAMLModel, abc.ABC):
         Field(
             default_factory=list,
             description="List of registries to use in place of registries defined globally or for the image.",
+        ),
+    ]
+    tagPatterns: Annotated[
+        list[TagPattern] | None,
+        Field(
+            default=None, description="Tag patterns to use in place of the image's tagPatterns for this dev version."
+        ),
+    ]
+    extraTagPatterns: Annotated[
+        list[TagPattern],
+        Field(
+            default_factory=list, description="Tag patterns appended to the inherited patterns for this dev version."
         ),
     ]
     os: Annotated[
@@ -304,6 +317,8 @@ class BaseImageDevelopmentVersion(BakeryYAMLModel, abc.ABC):
             parent=self.parent,
             extraRegistries=self.extraRegistries,
             overrideRegistries=self.overrideRegistries,
+            tagPatterns=self.tagPatterns,
+            extraTagPatterns=self.extraTagPatterns,
             os=resolved_os,
             values=self.values,
             latest=False,
