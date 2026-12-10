@@ -44,7 +44,7 @@ class TagPattern(BakeryYAMLModel):
     ]
 
     @field_serializer("only")
-    def serialize_only(self, only: list[TagPatternFilter]) -> list[str]:
+    def serialize_only(self, only: list[TagPatternFilter]):  # no return hint: keeps the enum in the schema
         """Dump filters as plain strings so bakery.yaml writers (ruamel) can represent them."""
         return [f.value for f in only]
 

@@ -554,6 +554,14 @@ class ImageTarget(BaseModel):
                     f"Build metadata for '{self.uid}' matched platform '{platform}' but produced no "
                     f"{'digest-only ' if digest_only else ''}reference; trying older metadata."
                 )
+
+        if not self.tags:
+            raise BakeryError(
+                f"Image target '{self.uid}' has no tags and no usable build metadata reference for platform "
+                f"'{platform}'. Check its tagPatterns; an empty list produces no tags."
+            )
+
+        if self.build_metadata:
             # Visible by default: substituting a mutable tag for an exact digest changes
             # which artifact downstream consumers act on (e.g. a security scan).
             log.warning(
