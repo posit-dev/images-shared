@@ -334,6 +334,18 @@ class TestImageDevelopmentVersionFromProductChannel:
         assert [p.patterns for p in image_version.tagPatterns] == [["{{ Version }}"]]
         assert [p.patterns for p in image_version.extraTagPatterns] == [["{{ Version }}-dev"]]
 
+    def test_as_image_version_explicit_empty_tag_patterns(self, patch_requests_get):
+        """An explicit empty tagPatterns list is kept (no tags), distinct from omitted (inherit)."""
+        mock_parent = MagicMock(spec=Image)
+        mock_parent.path = Path("/tmp/path")
+        mock_parent.resolve_dependency_versions.return_value = []
+        kwargs = dict(sourceType="stream", product="package-manager", channel="daily", os=[{"name": "Ubuntu 24.04"}])
+        omitted = ImageDevelopmentVersionFromProductChannel(**kwargs)
+        empty = ImageDevelopmentVersionFromProductChannel(**kwargs, tagPatterns=[])
+        omitted.parent = empty.parent = mock_parent
+        assert omitted.as_image_version().tagPatterns is None
+        assert empty.as_image_version().tagPatterns == []
+
     def test_get_release_channel(self, patch_requests_get):
         """Test that get_release_channel returns the configured channel."""
         dev_version = ImageDevelopmentVersionFromProductChannel(

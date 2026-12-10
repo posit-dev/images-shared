@@ -638,6 +638,9 @@ devVersions:
   - sourceType: stream
     product: workbench
     channel: daily
+    os:
+      - name: Ubuntu 24.04
+        primary: true
     extraTagPatterns:
       - patterns: ["{{ Version | regexReplace('[.]pro[0-9]+$', '') }}-{{ OS }}"]
         only:

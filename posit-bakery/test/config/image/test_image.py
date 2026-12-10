@@ -1,9 +1,11 @@
+import io
 import shutil
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
 from pydantic import ValidationError
+from ruamel.yaml import YAML
 
 from posit_bakery.config import Image, BakeryConfigDocument, BaseRegistry, Registry, ImageVersion
 from posit_bakery.config.dependencies.python import PythonDependencyVersions
@@ -11,7 +13,7 @@ from posit_bakery.config.dependencies.quarto import QuartoDependencyVersions
 from posit_bakery.config.dependencies.r import RDependencyVersions
 from posit_bakery.config.image.posit_product.const import ReleaseChannelEnum
 from posit_bakery.config.image.posit_product.main import ReleaseChannelResult
-from posit_bakery.config.tag import default_matrix_tag_patterns, default_tag_patterns
+from posit_bakery.config.tag import default_matrix_tag_patterns, default_tag_patterns, TagPattern
 from posit_bakery.const import DevVersionInclusionEnum
 
 pytestmark = [
@@ -769,6 +771,58 @@ class TestImage:
             ReleaseChannelEnum.DAILY,
         ]
         assert version.metadata["channel_latest"] is True
+
+    def test_load_dev_versions_collapse_merges_tag_patterns(self):
+        """Collapsing dev channels keeps every entry's base and extra tag patterns."""
+        context = Path(__file__).parent.parent.parent / "contexts" / "with-dev-versions"
+        mock_parent = MagicMock(spec=BakeryConfigDocument)
+        mock_parent.path = context
+
+        def dev(channel, **kwargs):
+            return {
+                "sourceType": "stream",
+                "product": "workbench",
+                "channel": channel,
+                "os": [{"name": "Ubuntu 24.04", "primary": True}],
+                **kwargs,
+            }
+
+        with patch("posit_bakery.config.image.dev_version.channel.get_product_artifact_by_channel") as mock_get:
+            mock_get.return_value = ReleaseChannelResult(
+                version="1.1.0", download_url="https://example.com/image.tar.gz"
+            )
+            i = Image(
+                name="my-image",
+                parent=mock_parent,
+                devVersions=[
+                    dev("daily", extraTagPatterns=[{"patterns": ["daily-extra"]}]),
+                    dev(
+                        "preview",
+                        tagPatterns=[{"patterns": ["preview-base"]}],
+                        extraTagPatterns=[{"patterns": ["preview-extra"]}],
+                    ),
+                ],
+            )
+            i.load_dev_versions()
+
+        version = i.get_version("1.1.0")
+        # The daily entry inherited the image base, so it is kept alongside preview's own base.
+        assert version.tagPatterns == [*i.tagPatterns, TagPattern(patterns=["preview-base"])]
+        assert [p.patterns for p in version.extraTagPatterns] == [["daily-extra"], ["preview-extra"]]
+
+    def test_tag_patterns_yaml_round_trip(self):
+        """Version/matrix tag patterns with filters dump to YAML-representable plain data."""
+        patterns = [{"patterns": ["{{ Version }}"], "only": ["primaryOS"]}]
+        i = Image(
+            name="my-image",
+            versions=[{"name": "1.0.0", "tagPatterns": patterns, "extraTagPatterns": patterns}],
+        )
+        dumped = i.versions[0].model_dump(exclude_defaults=True, exclude_none=True, exclude_unset=True)
+        buf = io.StringIO()
+        YAML().dump(dumped, buf)
+        assert "only:\n  - primaryOS" in buf.getvalue()
+        assert dumped["tagPatterns"] == patterns
+        assert dumped["extraTagPatterns"] == patterns
 
     def test_load_dev_versions_collapsed_passes_dev_channel_filter(self):
         """A collapsed build must pass matches_dev_filter for any of its channels.
