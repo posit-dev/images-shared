@@ -316,6 +316,24 @@ class TestImageDevelopmentVersionFromProductChannel:
         assert image_version.metadata.get("release_channel") == ReleaseChannelEnum.DAILY
         assert "release_stream" not in image_version.metadata
 
+    def test_as_image_version_passes_tag_patterns(self, patch_requests_get):
+        """Dev version tagPatterns and extraTagPatterns are copied onto the resolved ImageVersion."""
+        mock_parent = MagicMock(spec=Image)
+        mock_parent.path = Path("/tmp/path")
+        mock_parent.resolve_dependency_versions.return_value = []
+        dv = ImageDevelopmentVersionFromProductChannel(
+            sourceType="stream",
+            product="package-manager",
+            channel="daily",
+            os=[{"name": "Ubuntu 24.04", "primary": True}],
+            tagPatterns=[{"patterns": ["{{ Version }}"]}],
+            extraTagPatterns=[{"patterns": ["{{ Version }}-dev"]}],
+        )
+        dv.parent = mock_parent
+        image_version = dv.as_image_version()
+        assert [p.patterns for p in image_version.tagPatterns] == [["{{ Version }}"]]
+        assert [p.patterns for p in image_version.extraTagPatterns] == [["{{ Version }}-dev"]]
+
     def test_get_release_channel(self, patch_requests_get):
         """Test that get_release_channel returns the configured channel."""
         dev_version = ImageDevelopmentVersionFromProductChannel(

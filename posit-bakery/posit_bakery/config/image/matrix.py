@@ -23,6 +23,7 @@ from posit_bakery.config.dependencies.version import DependencyVersion, extract_
 from posit_bakery.config.image.build_os import TargetPlatform, DEFAULT_PLATFORMS
 from posit_bakery.config.registry import BaseRegistry, Registry
 from posit_bakery.config.shared import BakeryPathMixin, BakeryYAMLModel
+from posit_bakery.config.tag import TagPattern
 from posit_bakery.config.templating import jinja2_env
 from posit_bakery.config.templating.render import normalize_rendered_output
 from posit_bakery.const import JINJA2_TEMPLATE_EXTENSIONS
@@ -129,6 +130,14 @@ class ImageMatrix(BakeryPathMixin, BakeryYAMLModel):
     buildTarget: Annotated[
         str | None,
         Field(default=None, description="Target build stage for the Docker --target flag."),
+    ]
+    tagPatterns: Annotated[
+        list[TagPattern] | None,
+        Field(default=None, description="Tag patterns to use in place of the image's tagPatterns for matrix versions."),
+    ]
+    extraTagPatterns: Annotated[
+        list[TagPattern],
+        Field(default_factory=list, description="Tag patterns appended to the inherited patterns for matrix versions."),
     ]
 
     @model_validator(mode="before")
@@ -781,6 +790,8 @@ class ImageMatrix(BakeryPathMixin, BakeryYAMLModel):
                 latest=is_latest,
                 isLatestPatchCombination=is_latest_patch,
                 buildTarget=self.buildTarget,
+                tagPatterns=self.tagPatterns,
+                extraTagPatterns=self.extraTagPatterns,
             )
             image_versions.append(image_version)
 

@@ -422,6 +422,32 @@ class TestImageTarget:
         assert primary == baseline | {"1.0.0-extra-ubuntu-24.04"}
         assert "1.0.0-extra-ubuntu-24.04" not in target_for("Minimal").tag_suffixes
 
+    def test_tag_patterns_layering(self, get_config_obj):
+        """Version tagPatterns replace the image's; extras from image, version and variant all append."""
+        basic_config_obj = get_config_obj("basic")
+        image = basic_config_obj.model.get_image("test-image")
+        version = image.get_version("1.0.0")
+        variant = image.get_variant("Standard")
+        image.extraTagPatterns = [TagPattern(patterns=["{{ Version }}-image"])]
+        version.tagPatterns = [TagPattern(patterns=["{{ Version }}-base"])]
+        version.extraTagPatterns = [TagPattern(patterns=["{{ Version }}-version"])]
+        variant.tagPatterns = [TagPattern(patterns=["{{ Version }}-variant"])]
+        variant.extraTagPatterns = [TagPattern(patterns=["{{ Version }}-variant-extra"])]
+
+        target = ImageTarget.new_image_target(
+            repository=basic_config_obj.model.repository,
+            image_version=version,
+            image_variant=variant,
+            image_os=version.os[0],
+        )
+        assert set(target.tag_suffixes) == {
+            "1.0.0-base",
+            "1.0.0-image",
+            "1.0.0-version",
+            "1.0.0-variant",
+            "1.0.0-variant-extra",
+        }
+
     def test_tag_patterns_filtering(self, get_config_obj):
         """Test the filter_tag_patterns method of an ImageTarget."""
         basic_config_obj = get_config_obj("basic")
