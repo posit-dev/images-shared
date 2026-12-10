@@ -2,7 +2,7 @@ import re
 from enum import Enum
 from typing import Annotated
 
-from pydantic import Field
+from pydantic import Field, field_serializer
 
 from posit_bakery.config.shared import BakeryYAMLModel
 from posit_bakery.config.templating.render import jinja2_env
@@ -42,6 +42,11 @@ class TagPattern(BakeryYAMLModel):
             "true for the tag pattern to be applied.",
         ),
     ]
+
+    @field_serializer("only")
+    def serialize_only(self, only: list[TagPatternFilter]) -> list[str]:
+        """Dump filters as plain strings so bakery.yaml writers (ruamel) can represent them."""
+        return [f.value for f in only]
 
     def render(self, **kwargs) -> list[str]:
         """Render the Jinja2 tag patterns with the provided keyword arguments.
