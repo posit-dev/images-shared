@@ -10,7 +10,7 @@ from posit_bakery.config.image.parsed_version import ParsedVersion
 from posit_bakery.config.image.posit_product.const import ReleaseChannelEnum
 from posit_bakery.config.tag import default_tag_patterns, TagPattern, TagPatternFilter
 from posit_bakery.const import OCI_LABEL_PREFIX, POSIT_LABEL_PREFIX
-from posit_bakery.error import BakeryToolRuntimeError
+from posit_bakery.error import BakeryError, BakeryToolRuntimeError
 from posit_bakery.image.image_metadata import BuildMetadata
 from posit_bakery.image.image_target import ImageTarget, ImageTargetSettings, Tag
 from posit_bakery.settings import SETTINGS
@@ -761,6 +761,17 @@ class TestImageTarget:
         mock_metadata.image_ref = "test-image@sha256:1234567890abcdef"
         basic_standard_image_target.build_metadata = [mock_metadata]
         assert basic_standard_image_target.ref() == "test-image@sha256:1234567890abcdef"
+
+    def test_ref_without_tags_raises(self, basic_standard_image_target):
+        """A target with an explicitly empty tagPatterns has no tags; ref() raises a clear error."""
+        version = basic_standard_image_target.image_version
+        version.tagPatterns = []
+        try:
+            assert len(basic_standard_image_target.tags) == 0
+            with pytest.raises(BakeryError, match="has no tags"):
+                basic_standard_image_target.ref()
+        finally:
+            version.tagPatterns = None
 
     def test_ref_from_metadata_platform_mismatch(self, basic_standard_image_target):
         """Test ref falls back to first tag when metadata exists but platform doesn't match."""

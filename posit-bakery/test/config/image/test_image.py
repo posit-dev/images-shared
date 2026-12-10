@@ -11,6 +11,7 @@ from posit_bakery.config import Image, BakeryConfigDocument, BaseRegistry, Regis
 from posit_bakery.config.dependencies.python import PythonDependencyVersions
 from posit_bakery.config.dependencies.quarto import QuartoDependencyVersions
 from posit_bakery.config.dependencies.r import RDependencyVersions
+from posit_bakery.config.image.matrix import ImageMatrix
 from posit_bakery.config.image.posit_product.const import ReleaseChannelEnum
 from posit_bakery.config.image.posit_product.main import ReleaseChannelResult
 from posit_bakery.config.tag import default_matrix_tag_patterns, default_tag_patterns, TagPattern
@@ -811,18 +812,17 @@ class TestImage:
         assert [p.patterns for p in version.extraTagPatterns] == [["daily-extra"], ["preview-extra"]]
 
     def test_tag_patterns_yaml_round_trip(self):
-        """Version/matrix tag patterns with filters dump to YAML-representable plain data."""
+        """Version and matrix tag patterns with filters survive a YAML dump and reload."""
         patterns = [{"patterns": ["{{ Version }}"], "only": ["primaryOS"]}]
-        i = Image(
-            name="my-image",
-            versions=[{"name": "1.0.0", "tagPatterns": patterns, "extraTagPatterns": patterns}],
-        )
-        dumped = i.versions[0].model_dump(exclude_defaults=True, exclude_none=True, exclude_unset=True)
-        buf = io.StringIO()
-        YAML().dump(dumped, buf)
-        assert "only:\n  - primaryOS" in buf.getvalue()
-        assert dumped["tagPatterns"] == patterns
-        assert dumped["extraTagPatterns"] == patterns
+        version = ImageVersion(name="1.0.0", tagPatterns=patterns, extraTagPatterns=patterns)
+        matrix = ImageMatrix(values={"flavor": ["a"]}, tagPatterns=patterns, extraTagPatterns=patterns)
+        for model in (version, matrix):
+            dumped = model.model_dump(exclude_defaults=True, exclude_none=True, exclude_unset=True)
+            buf = io.StringIO()
+            YAML().dump(dumped, buf)
+            reloaded = type(model).model_validate(YAML(typ="safe").load(buf.getvalue()))
+            assert reloaded.tagPatterns == model.tagPatterns
+            assert reloaded.extraTagPatterns == model.extraTagPatterns
 
     def test_load_dev_versions_collapsed_passes_dev_channel_filter(self):
         """A collapsed build must pass matches_dev_filter for any of its channels.
