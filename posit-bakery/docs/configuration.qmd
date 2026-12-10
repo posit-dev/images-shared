@@ -617,7 +617,7 @@ extraTagPatterns:
 
 ##### Default Pattern List
 
-The non-matrix defaults are listed below. These patterns mirror the behavior noted in the [Image Tags](index.qmd#image-tags) section of the README.
+The version-based and `latest` defaults for non-matrix images are listed below. These patterns mirror the behavior noted in the [Image Tags](index.qmd#image-tags) section of the README.
 
 ```yaml
 - patterns: ["{{ Version }}-{{ OS }}-{{ Variant }}", "{{ Version | stripMetadata }}-{{ OS }}-{{ Variant }}"]
