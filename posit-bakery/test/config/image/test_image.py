@@ -39,6 +39,7 @@ class TestImage:
         assert i.subpath == "my-image"
         assert len(i.extraRegistries) == 0
         assert i.tagPatterns == default_tag_patterns()
+        assert i.extraTagPatterns == []
         assert len(i.variants) == 0
         assert len(i.versions) == 1
         for version in i.versions:
