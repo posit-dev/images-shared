@@ -31,6 +31,11 @@ class TestTagPattern:
         rendered_tags = tag_pattern.render(Version="1.0", OS="ubuntu-24.04", Variant="min")
         assert rendered_tags == ["1.0-ubuntu-24.04-min", "min"]
 
+    def test_render_tag_pattern_drops_empty(self):
+        """A pattern that renders empty is dropped instead of becoming a bare repository reference."""
+        tag_pattern = TagPattern(patterns=["{{ Version if Channel else '' }}", "{{ Version }}"])
+        assert tag_pattern.render(Version="1.0", Channel=None) == ["1.0"]
+
     def test_hash_tag_pattern(self):
         tag_pattern1 = TagPattern(patterns=["{{ Version }}-{{ OS }}-{{ Variant }}"], only=[TagPatternFilter.ALL])
         tag_pattern2 = TagPattern(patterns=["{{ Version }}-{{ OS }}-{{ Variant }}"], only=[TagPatternFilter.ALL])
