@@ -110,8 +110,32 @@ class TestFilterMatches:
             assert util.filter_matches("^con", "connect", ["connect"])
         assert [r.message.count("'^con'") for r in caplog.records].count(1) == 1
         assert len(caplog.records) == 2
+        message = next(r.message for r in caplog.records if "'^con'" in r.message)
+        assert "deprecated" in message
+        assert "/^con/" in message
 
-    @pytest.mark.parametrize("pattern", ["/[/", "//", "["])
+    def test_exact_and_slash_filters_do_not_warn(self, caplog, monkeypatch):
+        monkeypatch.setattr(util, "_warned_filter_patterns", set())
+        with caplog.at_level("WARNING", logger="posit_bakery.util"):
+            assert util.filter_matches("connect", "connect", ["connect"])
+            assert util.filter_matches("/^con/", "connect", ["connect"])
+        assert caplog.records == []
+
+    @pytest.mark.parametrize("pattern", ["[", ""])
+    def test_invalid_legacy_pattern_does_not_warn(self, pattern, caplog, monkeypatch):
+        monkeypatch.setattr(util, "_warned_filter_patterns", set())
+        with caplog.at_level("WARNING", logger="posit_bakery.util"):
+            with pytest.raises(BakeryFilterError):
+                util.filter_matches(pattern, "connect", ["connect"])
+        assert caplog.records == []
+
+    def test_escaped_closing_slash_is_legacy_regex(self, monkeypatch):
+        monkeypatch.setattr(util, "_warned_filter_patterns", set())
+        assert not util.is_delimited_regex("/foo\\/")
+        assert util.is_delimited_regex("/foo\\\\/")
+        assert util.filter_matches("/foo\\/", "a/foo/", ["x"])
+
+    @pytest.mark.parametrize("pattern", ["/[/", "//", "[", "/a{4294967295}/"])
     def test_invalid_or_empty_regex_raises(self, pattern, monkeypatch):
         monkeypatch.setattr(util, "_warned_filter_patterns", set())
         with pytest.raises(BakeryFilterError):
