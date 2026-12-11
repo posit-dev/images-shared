@@ -24,21 +24,13 @@
     },
     "session": {
       "platforms": {
-        "noble-amd64": {
+        "multi-x86_64": {
           "version": "2025.04.0-daily+404.pro4",
-          "link": "https://s3.amazonaws.com/rstudio-ide-build/session/jammy/amd64/rsp-session-jammy-2025.04.0-daily-404.pro4-amd64.tar.gz"
+          "link": "https://s3.amazonaws.com/rstudio-ide-build/session/multi/x86_64/rsp-session-multi-2025.04.0-daily-404.pro4-x86_64.tar.gz"
         },
-        "jammy-amd64": {
+        "multi-arm64": {
           "version": "2025.04.0-daily+404.pro4",
-          "link": "https://s3.amazonaws.com/rstudio-ide-build/session/jammy/amd64/rsp-session-jammy-2025.04.0-daily-404.pro4-amd64.tar.gz"
-        },
-        "rhel8-x86_64": {
-          "version": "2025.04.0-daily+404.pro4",
-          "link": "https://s3.amazonaws.com/rstudio-ide-build/session/rhel8/x86_64/rsp-session-rhel8-2025.04.0-daily-404.pro4-x86_64.tar.gz"
-        },
-        "rhel9-x86_64": {
-          "version": "2025.04.0-daily+404.pro4",
-          "link": "https://s3.amazonaws.com/rstudio-ide-build/session/rhel9/x86_64/rsp-session-rhel9-2025.04.0-daily-404.pro4-x86_64.tar.gz"
+          "link": "https://s3.amazonaws.com/rstudio-ide-build/session/multi/arm64/rsp-session-multi-2025.04.0-daily-404.pro4-arm64.tar.gz"
         }
       }
     }

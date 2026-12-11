@@ -28,6 +28,7 @@ Currently, `Containerfile` templates render as a unique file for each variant an
     - `Image.OS.Version`: The version field of the OS, e.g. `26.04`, `24.04`, `9`, `8`, `8.6`, `7`.
     - `Image.OS.Codename`: The codename of the OS version if defined, e.g. `noble`, `resolute`, `bookworm`.
   - `Image.DownloadURL`: The URL to download a development version artifact for installation. Only defined for development version builds.
+  - `Image.ArtifactURLsFile`: Repo-root-relative path to a UTF-8 TSV (`<Docker architecture>`, tab, `<URL>`, no header; one line per planned architecture) for development builds that plan per-platform artifacts (Workbench and Session Init). Match the row for `TARGETARCH`; parse it as data. Undefined for other builds.
   - `Image.IsDevelopmentVersion`: A boolean indicating whether the current version is a development version.
 - `Path`: A dictionary containing paths relative to the root build context.
   - `Path.Base`: The base path for the build context. Usually the parent directory of `bakery.yaml`.

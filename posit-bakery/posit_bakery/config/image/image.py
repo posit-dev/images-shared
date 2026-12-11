@@ -67,6 +67,14 @@ def _collapse_dev_channel(existing: ImageVersion, incoming: ImageVersion) -> Non
     existing.metadata["channel_latest"] = bool(heads)
 
 
+def _build_inputs(version: ImageVersion) -> tuple:
+    """The resolved inputs that decide whether two dev builds are the same build."""
+    return tuple(
+        (o.name, tuple(o.platforms), o.artifactDownloadURL, tuple(sorted((o.artifactURLs or {}).items())))
+        for o in version.os
+    )
+
+
 class Image(BakeryPathMixin, BakeryYAMLModel):
     """Model representing an image in the bakery configuration."""
 
@@ -639,13 +647,26 @@ class Image(BakeryPathMixin, BakeryYAMLModel):
         instead of building byte-identical images once per channel (#632).
         """
         resolved: dict[str, ImageVersion] = {}
+        candidates: list[tuple] = []
         for dev_version in self.devVersions:
             try:
-                image_version = dev_version.as_image_version()
+                candidates.extend((dev_version, v) for v in dev_version.as_image_versions())
             except (RuntimeError, ValueError, pydantic.ValidationError, requests.RequestException) as e:
                 log.warning(f"Skipping {self.name} {repr(dev_version)}: {e}")
-                continue
+        for dev_version, image_version in candidates:
             existing = resolved.get(image_version.name)
+            if existing is not None and _build_inputs(existing) != _build_inputs(image_version):
+                # Same version string, different artifacts: keep both builds, in separate directories.
+                channel = str(getattr(dev_version, "channel", "dev"))
+                image_version.subpath = f"{image_version.subpath}-{channel}"
+                existing = None
+                key = f"{image_version.name}/{channel}"
+                log.warning(
+                    f"{self.name} {image_version.name} resolves to different artifacts for {repr(dev_version)}; "
+                    "not collapsing it into the other channel build."
+                )
+            else:
+                key = image_version.name
             if existing is not None:
                 _collapse_dev_channel(existing, image_version)
                 log.info(
@@ -658,7 +679,7 @@ class Image(BakeryPathMixin, BakeryYAMLModel):
             for dep in image_version.dependencies:
                 log_message += f"  - Dependency: {dep.dependency} {', '.join(dep.versions)}\n"
             log.info(log_message.strip())
-            resolved[image_version.name] = image_version
+            resolved[key] = image_version
         self.versions.extend(resolved.values())
 
     def render_ephemeral_version_files(self):

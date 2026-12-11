@@ -22,6 +22,7 @@ from posit_bakery.config.templating import TPL_CONTAINERFILE, TPL_BAKERY_CONFIG_
 from posit_bakery.config.templating.render import jinja2_env, normalize_rendered_output
 from posit_bakery.config.image.parsed_version import version_matches
 from posit_bakery.config.image.posit_product.const import CALVER_REGEX_PATTERN
+from posit_bakery.config.image.posit_product import frozen
 from posit_bakery.config.settings import BakerySettings, BakeryConfigFilter
 from posit_bakery.const import DEFAULT_BASE_IMAGE, DevVersionInclusionEnum
 from posit_bakery.error import (
@@ -343,6 +344,7 @@ class BakeryConfig:
             )
 
         if self.settings.dev_versions in [DevVersionInclusionEnum.ONLY, DevVersionInclusionEnum.INCLUDE]:
+            frozen.replay_table()  # Reject an invalid frozen plan before resolving anything.
             if self.settings.dev_spec is not None:
                 for image in self.model.images:
                     _apply_dev_spec(image, self.settings)

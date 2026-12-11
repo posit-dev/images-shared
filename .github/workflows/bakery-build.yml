@@ -136,6 +136,7 @@ jobs:
       contents: read
     outputs:
       matrix: ${{ steps.images.outputs.matrix }}
+      frozen-artifacts: ${{ steps.images.outputs.frozen_artifacts }}
 
     steps:
       - name: Checkout
@@ -190,7 +191,9 @@ jobs:
           BASE_REF: ${{ github.event_name == 'push' && github.event.before || '' }}
         run: |
           IMAGE_VERSION="${IMAGE_VERSION#v}"
-          ARGS=(--quiet --dev-versions "$DEV_VERSIONS" --matrix-versions "$MATRIX_VERSIONS" --context "$CONTEXT")
+          # One row per image version: a QEMU job builds every platform of its version in one Buildx invocation,
+          # so per-platform rows would only repeat the same build and push.
+          ARGS=(--quiet --dev-versions "$DEV_VERSIONS" --matrix-versions "$MATRIX_VERSIONS" --context "$CONTEXT" --exclude platform)
           (( RECENT > 0 )) && ARGS+=(--recent "$RECENT")
           [[ -n "$IMAGE_VERSION" ]] && ARGS+=(--image-version "$IMAGE_VERSION")
           [[ -n "$BASE_REF" ]] && ARGS+=(--base-ref "$BASE_REF")
@@ -199,8 +202,14 @@ jobs:
           elif [[ -n "$DEV_CHANNEL" ]]; then
             ARGS+=(--dev-channel "$DEV_CHANNEL")
           fi
+          # Freeze resolved artifacts so every later job builds the same ones, even if a dev branch moves.
+          # Older Bakery lacks the option and resolves in each job, as before.
+          FROZEN_FILE="$RUNNER_TEMP/frozen-artifacts.json"
+          MATRIX_HELP=$(bakery ci matrix --help)
+          [[ "$MATRIX_HELP" == *--frozen-artifacts-file* ]] && ARGS+=(--frozen-artifacts-file "$FROZEN_FILE")
           [[ -n "$IMAGE_NAME_FILTER" ]] && ARGS+=(-- "$IMAGE_NAME_FILTER")
           result=$(bakery ci matrix "${ARGS[@]}")
+          if [[ -s "$FROZEN_FILE" ]]; then echo "frozen_artifacts=$(< "$FROZEN_FILE")" >> "$GITHUB_OUTPUT"; fi
           echo "matrix=$(echo "$result" | jq --compact-output .)" >> "$GITHUB_OUTPUT"
 
       - name: Save dependency version cache
@@ -219,6 +228,9 @@ jobs:
       contents: read
       packages: write
     needs: matrix
+    env:
+      # Replayed by Bakery (when supported) instead of re-resolving the dev branch; empty means resolve live.
+      BAKERY_FROZEN_ARTIFACTS: ${{ needs.matrix.outputs.frozen-artifacts }}
     # GitHub Actions fails (not skips) a matrix job when the matrix evaluates to [].
     # Guard here so an empty change-aware matrix (a push with nothing to build)
     # produces 'skipped' instead of 'failure'.

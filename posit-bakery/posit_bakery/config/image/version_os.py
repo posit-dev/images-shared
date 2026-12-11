@@ -66,6 +66,24 @@ class ImageVersionOS(BakeryYAMLModel):
             pattern=URL_WITH_ENV_VARS_REGEX_PATTERN,
         ),
     ]
+    artifactURLs: Annotated[
+        dict[str, str] | None,
+        Field(
+            default=None,
+            exclude=True,
+            description="Planned artifact URL per Docker architecture (e.g. 'amd64'). When set, bakery renders a "
+            "lookup file and passes its path to templates as Image.ArtifactURLsFile.",
+        ),
+    ]
+    channelTagConflict: Annotated[
+        bool,
+        Field(
+            default=False,
+            exclude=True,
+            description="True when another version group of this dev version also builds this OS, so floating "
+            "channel tags must be withheld.",
+        ),
+    ]
 
     def __hash__(self):
         """Unique hash for an ImageVersionOS object."""

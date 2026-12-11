@@ -921,8 +921,8 @@ class TestByChannel:
                 "2025.04.0-daily+404.pro4",
                 "https://s3.amazonaws.com/rstudio-ide-build/server/jammy/amd64/"
                 "rstudio-workbench-2025.04.0-daily-404.pro4-amd64.deb",
-                "https://s3.amazonaws.com/rstudio-ide-build/session/jammy/amd64/"
-                "rsp-session-jammy-2025.04.0-daily-404.pro4-amd64.tar.gz",
+                "https://s3.amazonaws.com/rstudio-ide-build/session/multi/x86_64/"
+                "rsp-session-multi-2025.04.0-daily-404.pro4-x86_64.tar.gz",
                 id="debian-12",
             ),
             pytest.param(
@@ -930,8 +930,8 @@ class TestByChannel:
                 "2025.04.0-daily+404.pro4",
                 "https://s3.amazonaws.com/rstudio-ide-build/server/jammy/amd64/"
                 "rstudio-workbench-2025.04.0-daily-404.pro4-amd64.deb",
-                "https://s3.amazonaws.com/rstudio-ide-build/session/jammy/amd64/"
-                "rsp-session-jammy-2025.04.0-daily-404.pro4-amd64.tar.gz",
+                "https://s3.amazonaws.com/rstudio-ide-build/session/multi/x86_64/"
+                "rsp-session-multi-2025.04.0-daily-404.pro4-x86_64.tar.gz",
                 id="debian-11",
             ),
             pytest.param(
@@ -939,8 +939,8 @@ class TestByChannel:
                 "2025.04.0-daily+404.pro4",
                 "https://s3.amazonaws.com/rstudio-ide-build/server/jammy/amd64/"
                 "rstudio-workbench-2025.04.0-daily-404.pro4-amd64.deb",
-                "https://s3.amazonaws.com/rstudio-ide-build/session/jammy/amd64/"
-                "rsp-session-jammy-2025.04.0-daily-404.pro4-amd64.tar.gz",
+                "https://s3.amazonaws.com/rstudio-ide-build/session/multi/x86_64/"
+                "rsp-session-multi-2025.04.0-daily-404.pro4-x86_64.tar.gz",
                 id="ubuntu-24",
             ),
             pytest.param(
@@ -948,8 +948,8 @@ class TestByChannel:
                 "2025.04.0-daily+404.pro4",
                 "https://s3.amazonaws.com/rstudio-ide-build/server/jammy/amd64/"
                 "rstudio-workbench-2025.04.0-daily-404.pro4-amd64.deb",
-                "https://s3.amazonaws.com/rstudio-ide-build/session/jammy/amd64/"
-                "rsp-session-jammy-2025.04.0-daily-404.pro4-amd64.tar.gz",
+                "https://s3.amazonaws.com/rstudio-ide-build/session/multi/x86_64/"
+                "rsp-session-multi-2025.04.0-daily-404.pro4-x86_64.tar.gz",
                 id="ubuntu-22",
             ),
             pytest.param(
@@ -957,8 +957,8 @@ class TestByChannel:
                 "2025.04.0-daily+404.pro4",
                 "https://s3.amazonaws.com/rstudio-ide-build/server/rhel8/x86_64/"
                 "rstudio-workbench-rhel-2025.04.0-daily-404.pro4-x86_64.rpm",
-                "https://s3.amazonaws.com/rstudio-ide-build/session/rhel8/x86_64/"
-                "rsp-session-rhel8-2025.04.0-daily-404.pro4-x86_64.tar.gz",
+                "https://s3.amazonaws.com/rstudio-ide-build/session/multi/x86_64/"
+                "rsp-session-multi-2025.04.0-daily-404.pro4-x86_64.tar.gz",
                 id="alma-8",
             ),
             pytest.param(
@@ -966,8 +966,8 @@ class TestByChannel:
                 "2025.04.0-daily+404.pro4",
                 "https://s3.amazonaws.com/rstudio-ide-build/server/rhel8/x86_64/"
                 "rstudio-workbench-rhel-2025.04.0-daily-404.pro4-x86_64.rpm",
-                "https://s3.amazonaws.com/rstudio-ide-build/session/rhel8/x86_64/"
-                "rsp-session-rhel8-2025.04.0-daily-404.pro4-x86_64.tar.gz",
+                "https://s3.amazonaws.com/rstudio-ide-build/session/multi/x86_64/"
+                "rsp-session-multi-2025.04.0-daily-404.pro4-x86_64.tar.gz",
                 id="rocky-8",
             ),
             pytest.param(
@@ -975,8 +975,8 @@ class TestByChannel:
                 "2025.04.0-daily+404.pro4",
                 "https://s3.amazonaws.com/rstudio-ide-build/server/rhel8/x86_64/"
                 "rstudio-workbench-rhel-2025.04.0-daily-404.pro4-x86_64.rpm",
-                "https://s3.amazonaws.com/rstudio-ide-build/session/rhel8/x86_64/"
-                "rsp-session-rhel8-2025.04.0-daily-404.pro4-x86_64.tar.gz",
+                "https://s3.amazonaws.com/rstudio-ide-build/session/multi/x86_64/"
+                "rsp-session-multi-2025.04.0-daily-404.pro4-x86_64.tar.gz",
                 id="rhel-8",
             ),
             pytest.param(
@@ -984,8 +984,8 @@ class TestByChannel:
                 "2025.04.0-daily+404.pro4",
                 "https://s3.amazonaws.com/rstudio-ide-build/server/rhel9/x86_64/"
                 "rstudio-workbench-rhel-2025.04.0-daily-404.pro4-x86_64.rpm",
-                "https://s3.amazonaws.com/rstudio-ide-build/session/rhel9/x86_64/"
-                "rsp-session-rhel9-2025.04.0-daily-404.pro4-x86_64.tar.gz",
+                "https://s3.amazonaws.com/rstudio-ide-build/session/multi/x86_64/"
+                "rsp-session-multi-2025.04.0-daily-404.pro4-x86_64.tar.gz",
                 id="alma-9",
             ),
             pytest.param(
@@ -993,8 +993,8 @@ class TestByChannel:
                 "2025.04.0-daily+404.pro4",
                 "https://s3.amazonaws.com/rstudio-ide-build/server/rhel9/x86_64/"
                 "rstudio-workbench-rhel-2025.04.0-daily-404.pro4-x86_64.rpm",
-                "https://s3.amazonaws.com/rstudio-ide-build/session/rhel9/x86_64/"
-                "rsp-session-rhel9-2025.04.0-daily-404.pro4-x86_64.tar.gz",
+                "https://s3.amazonaws.com/rstudio-ide-build/session/multi/x86_64/"
+                "rsp-session-multi-2025.04.0-daily-404.pro4-x86_64.tar.gz",
                 id="rocky-9",
             ),
             pytest.param(
@@ -1002,8 +1002,8 @@ class TestByChannel:
                 "2025.04.0-daily+404.pro4",
                 "https://s3.amazonaws.com/rstudio-ide-build/server/rhel9/x86_64/"
                 "rstudio-workbench-rhel-2025.04.0-daily-404.pro4-x86_64.rpm",
-                "https://s3.amazonaws.com/rstudio-ide-build/session/rhel9/x86_64/"
-                "rsp-session-rhel9-2025.04.0-daily-404.pro4-x86_64.tar.gz",
+                "https://s3.amazonaws.com/rstudio-ide-build/session/multi/x86_64/"
+                "rsp-session-multi-2025.04.0-daily-404.pro4-x86_64.tar.gz",
                 id="rhel-9",
             ),
         ],
