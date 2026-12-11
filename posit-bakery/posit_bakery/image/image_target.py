@@ -430,7 +430,8 @@ class ImageTarget(BaseModel):
     @property
     def tag_patterns(self) -> list[TagPattern]:
         """Ensure tag patterns are unique."""
-        patterns = self.image_version.parent.tagPatterns.copy()
+        image = self.image_version.parent
+        patterns = [*image.tagPatterns, *image.extraTagPatterns]
         if self.image_variant:
             patterns.extend(self.image_variant.tagPatterns)
         unique_patterns = list(set(patterns))
