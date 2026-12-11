@@ -1,4 +1,7 @@
+import hashlib
+import json
 import os
+import shlex
 import shutil
 import subprocess
 import tarfile
@@ -1431,15 +1434,147 @@ def test_pebble_install_rejects_unsupported_arch(environment_with_macros):
     rendered = environment_with_macros.from_string(template).render()
     arg, run = rendered.split("\n", 1)
     assert arg == "ARG TARGETARCH"
-    assert run.startswith("RUN ")
+    assert run.startswith("RUN --mount=type=secret,id=github_token,required=false ")
     result = subprocess.run(
-        ["sh", "-c", run.removeprefix("RUN ")],
+        ["sh", "-c", run.removeprefix("RUN --mount=type=secret,id=github_token,required=false ")],
         env={**os.environ, "TARGETARCH": "s390x"},
         capture_output=True,
         text=True,
     )
     assert result.returncode == 1
     assert result.stderr == "Unsupported Pebble architecture: s390x\n"
+
+
+PEBBLE_ASSET = "pebble_v1.2.3_linux_amd64.tar.gz"
+
+
+def run_pebble_install(environment, tmp_path, shell, token, api_exit=0, tarball=None, stub_cat_exit=None):
+    """Run the rendered install script with a fake curl that records each call's argv and stdin separately.
+
+    Returns the process result, call directory, install prefix, and TMPDIR (which contains a space).
+    """
+    rendered = environment.from_string('{%- import "pebble.j2" as pebble -%}{{ pebble.install() }}').render()
+    script = rendered.split("\n", 1)[1].removeprefix("RUN --mount=type=secret,id=github_token,required=false ")
+    secret = tmp_path / "github_token"
+    if token is not None:
+        secret.write_text(token + "\n" * bool(token))
+    prefix = tmp_path / "prefix"
+    script = script.replace("/run/secrets/github_token", shlex.quote(str(secret)))
+    script = script.replace("/usr/local", shlex.quote(str(prefix)))
+
+    digest = "sha256:" + hashlib.sha256(tarball.read_bytes() if tarball else b"").hexdigest()
+    release = json.dumps({"tag_name": "v1.2.3", "assets": [{"name": PEBBLE_ASSET, "digest": digest}]})
+    calls = tmp_path / "calls"
+    calls.mkdir()
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    asset_cmd = f'cp {shlex.quote(str(tarball))} "$out"' if tarball else "exit 22"
+    fake_curl = bin_dir / "curl"
+    fake_curl.write_text(
+        textwrap.dedent(
+            f"""\
+            #!/bin/sh
+            d={shlex.quote(str(calls))}
+            n=$(( $(ls "$d" | grep -c argv) + 1 ))
+            printf '%s\\n' "$@" > "$d/$n.argv"
+            for a in "$@"; do [ "$a" = @- ] && cat > "$d/$n.stdin"; done
+            while [ $# -gt 0 ]; do
+              case "$1" in -o) out="$2" ;; http*) url="$1" ;; esac
+              shift
+            done
+            case "$url" in
+              *api.github.com*) [ {api_exit} -eq 0 ] || exit {api_exit}; echo '{release}' > "$out" ;;
+              *) {asset_cmd} ;;
+            esac
+            """
+        )
+    )
+    fake_curl.chmod(0o755)
+    if stub_cat_exit is not None:
+        (bin_dir / "cat").write_text(f"#!/bin/sh\nexit {stub_cat_exit}\n")
+        (bin_dir / "cat").chmod(0o755)
+
+    tmpdir = tmp_path / "tmp dir"
+    tmpdir.mkdir()
+    result = subprocess.run(
+        [*shell, script],
+        env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "TARGETARCH": "amd64", "TMPDIR": str(tmpdir)},
+        capture_output=True,
+        text=True,
+    )
+    return result, calls, prefix, tmpdir
+
+
+PEBBLE_SHELLS = pytest.mark.parametrize(
+    "shell", [["bash", "-euxo", "pipefail", "-c"], ["sh", "-xc"]], ids=["bash-strict", "sh-xtrace"]
+)
+
+
+@pytest.mark.skipif(shutil.which("jq") is None, reason="jq is required by the rendered script")
+@PEBBLE_SHELLS
+@pytest.mark.parametrize("token", ["s3cret", "", None], ids=["token", "empty-file", "missing-file"])
+def test_pebble_install_authenticates_only_api_request(environment_with_macros, tmp_path, shell, token):
+    # The asset download fails so the test also checks that the temp dir is cleaned up on failure.
+    result, calls, prefix, tmpdir = run_pebble_install(environment_with_macros, tmp_path, shell, token)
+
+    assert result.returncode == 22
+    assert (calls / "1.argv").read_text().splitlines()[:5] == [
+        "-q",
+        "-fsS",
+        "-H",
+        "@-",
+        "https://api.github.com/repos/canonical/pebble/releases/latest",
+    ]
+    assert (calls / "1.argv").read_text().splitlines()[5] == "-o"
+    assert (calls / "1.stdin").read_text() == ("Authorization: Bearer s3cret\n" if token == "s3cret" else "\n")
+    asset_argv = (calls / "2.argv").read_text().splitlines()
+    assert asset_argv[0] == "-fsSL"
+    assert "-H" not in asset_argv and not any("Authorization" in a for a in asset_argv)
+    assert not (calls / "2.stdin").exists()
+    argv_and_output = "".join(f.read_text() for f in calls.glob("*.argv")) + result.stdout + result.stderr
+    assert "s3cret" not in argv_and_output
+    assert list(tmpdir.iterdir()) == []
+
+
+@pytest.mark.skipif(shutil.which("jq") is None, reason="jq is required by the rendered script")
+@PEBBLE_SHELLS
+def test_pebble_install_api_failure_stops_before_asset(environment_with_macros, tmp_path, shell):
+    result, calls, prefix, tmpdir = run_pebble_install(environment_with_macros, tmp_path, shell, "s3cret", api_exit=22)
+
+    assert result.returncode == 22
+    assert [f.name for f in calls.glob("*.argv")] == ["1.argv"]
+    assert list(tmpdir.iterdir()) == []
+
+
+@PEBBLE_SHELLS
+def test_pebble_install_secret_read_failure_makes_no_request(environment_with_macros, tmp_path, shell):
+    result, calls, prefix, tmpdir = run_pebble_install(
+        environment_with_macros, tmp_path, shell, "s3cret", stub_cat_exit=17
+    )
+
+    assert result.returncode == 17
+    assert list(calls.iterdir()) == []
+
+
+@pytest.mark.skipif(shutil.which("jq") is None, reason="jq is required by the rendered script")
+def test_pebble_install_installs_verified_archive(environment_with_macros, tmp_path):
+    content = tmp_path / "content"
+    content.mkdir()
+    (content / "pebble").write_text("#!/bin/sh\n")
+    (content / "COPYING").write_text("GPL\n")
+    tarball = tmp_path / PEBBLE_ASSET
+    with tarfile.open(tarball, "w:gz") as tar:
+        tar.add(content / "pebble", "pebble")
+        tar.add(content / "COPYING", "COPYING")
+
+    result, calls, prefix, tmpdir = run_pebble_install(
+        environment_with_macros, tmp_path, ["bash", "-euxo", "pipefail", "-c"], "s3cret", tarball=tarball
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert (prefix / "bin" / "pebble").read_text() == "#!/bin/sh\n"
+    assert (prefix / "share" / "doc" / "pebble" / "COPYING").read_text() == "GPL\n"
+    assert list(tmpdir.iterdir()) == []
 
 
 def test_pebble_service_macros(environment_with_macros):
