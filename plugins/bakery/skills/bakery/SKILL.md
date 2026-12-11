@@ -164,6 +164,16 @@ Without the `github.ref` guard, fork PRs will attempt to clean images from the m
 org's registry. Fork workflows lack write credentials so the job fails, and the failure
 is hard to diagnose.
 
+### 12. Release lifecycle and OS policy (public docs)
+
+The source of truth is [Rebuild and OS policy](https://github.com/posit-dev/images#rebuild-and-os-policy). Link to it; do not restate the full rules elsewhere.
+
+- Weekly rebuilds cover the three most recent releases (`recent: 3` in each product repo's `production.yml`). Older releases get rebuilds only for critical vulnerabilities.
+- Builds stop 18 months after a release's `YYYY.MM` date (`deprecate-editions.yml`). This matches the Posit [Support Program](https://posit.co/about/support-agreement/) §6.
+- Ubuntu 22.04 "is excluded from this policy." Never state or estimate an end date for Ubuntu 22.04.
+- Containers are optional. Users on older releases maintain the OS themselves. Upgrading is a change to the image tag or `FROM` line; say so wherever upgrades come up.
+- The lifecycle callout in each per-image README is generated between `<!-- BEGIN image-lifecycle -->` markers. Edit the snippet in `images-shared/sync-readme-lifecycle/`, not the copies.
+
 ## Common workflows
 
 ### Add a new image version

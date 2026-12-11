@@ -1,0 +1,20 @@
+name: 'Sync README lifecycle block'
+description: >-
+  Replaces the image-lifecycle block (BEGIN/END image-lifecycle markers) in
+  every README.md under a root directory with the shared snippet.
+
+inputs:
+  root:
+    description: "Directory to search for README.md files"
+    required: false
+    default: "."
+
+runs:
+  using: composite
+  steps:
+    - name: Sync README lifecycle block
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        ROOT: ${{ inputs.root }}
+      run: python3 "$ACTION_PATH/sync.py" "$ROOT"
