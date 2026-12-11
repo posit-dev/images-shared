@@ -25,7 +25,7 @@ ${{ name }}
 {%- if versions is string -%}
 {%- set versions = versions | split(",") | map('trim') -%}
 {%- endif -%}
-RUN uv python install {{ versions | join(' ') }}
+RUN uv python install --python-downloads-json-url {{ _PYTHON_DOWNLOADS_JSON_URL }} {{ versions | join(' ') }}
 {%- endmacro %}
 
 {# Normalizes Python installation paths for one or more Python versions with uv
