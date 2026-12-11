@@ -15,6 +15,7 @@ from posit_bakery.config.changeset import classify_changes, classify_bakery_yaml
 from posit_bakery.config.image.posit_product.const import ReleaseChannelEnum
 from posit_bakery.config.settings import BakerySettings, BakeryConfigFilter
 from posit_bakery.targets.selection import apply_recent_versions, describe_active_filters, select_targets
+from posit_bakery.config.image.posit_product import frozen
 from posit_bakery.targets.ci_matrix import matrix_rows, BakeryCIMatrixFieldEnum
 from posit_bakery.config.image.version import ImageVersion
 from posit_bakery.const import DevVersionInclusionEnum, MatrixVersionInclusionEnum, SummaryOutputFormat
@@ -260,6 +261,16 @@ def matrix(
             rich_help_panel=RichHelpPanelEnum.FILTERS,
         ),
     ] = None,
+    frozen_artifacts_file: Annotated[
+        Optional[Path],
+        typer.Option(
+            "--frozen-artifacts-file",
+            show_default=False,
+            help="Write the resolved product artifacts to this file. Later jobs replay it through the "
+            "BAKERY_FROZEN_ARTIFACTS environment variable so a moved release branch cannot change the build. "
+            "Not written when nothing was resolved. The matrix on stdout is unchanged.",
+        ),
+    ] = None,
 ) -> None:
     """Generates a JSON matrix of image versions for CI workflows to consume
 
@@ -285,6 +296,8 @@ def matrix(
         log.warning("--dev-stream is deprecated, use --dev-channel instead.")
         if dev_channel is None:
             dev_channel = dev_stream
+    if frozen_artifacts_file is not None:
+        frozen.start_recording()
     try:
         settings = BakerySettings(
             filter=BakeryConfigFilter(
@@ -369,6 +382,8 @@ def matrix(
         # Convert targets to matrix rows
         data = matrix_rows(targets, exclude=exclude)
 
+        if frozen_artifacts_file is not None and (payload := frozen.recorded_payload()) is not None:
+            frozen_artifacts_file.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
         stdout_console.print(json.dumps(data))
 
     except (typer.Exit, BakeryFilterError):
@@ -376,6 +391,8 @@ def matrix(
     except Exception:
         log.exception("Failed to load bakery config")
         raise typer.Exit(code=1)
+    finally:
+        frozen.stop_recording()
 
 
 @app.command()

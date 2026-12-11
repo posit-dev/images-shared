@@ -93,6 +93,8 @@ def _make_image_target(version: MagicMock, image_name: str) -> MagicMock:
     target = MagicMock(spec=ImageTarget)
     target.image_name = image_name
     target.image_version = version
+    target.image_variant = None
+    target.image_os = None
     return target
 
 

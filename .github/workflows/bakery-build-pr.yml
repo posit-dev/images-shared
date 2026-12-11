@@ -106,6 +106,7 @@ jobs:
     outputs:
       platform-matrix: ${{ steps.images-by-platform.outputs.platform_matrix }}
       versions-matrix: ${{ steps.images-by-version.outputs.versions_matrix }}
+      frozen-artifacts: ${{ steps.images-by-platform.outputs.frozen_artifacts }}
 
     steps:
       - name: Checkout
@@ -143,12 +144,18 @@ jobs:
           fi
           RECENT_FLAG=()
           (( RECENT > 0 )) && RECENT_FLAG=(--recent "$RECENT")
-          FULL_MATRIX=$(bakery ci matrix --quiet --dev-versions "$DEV_VERSIONS" --matrix-versions "$MATRIX_VERSIONS" "${RECENT_FLAG[@]}" "${BASE_FLAG[@]}" --context "$BAKERY_CONTEXT" | jq --compact-output .)
+          # Freeze resolved artifacts for every later job; older Bakery lacks the option and resolves live.
+          FROZEN_FILE="$RUNNER_TEMP/frozen-artifacts.json"
+          FROZEN_FLAG=()
+          MATRIX_HELP=$(bakery ci matrix --help)
+          [[ "$MATRIX_HELP" == *--frozen-artifacts-file* ]] && FROZEN_FLAG=(--frozen-artifacts-file "$FROZEN_FILE")
+          FULL_MATRIX=$(bakery ci matrix --quiet --dev-versions "$DEV_VERSIONS" --matrix-versions "$MATRIX_VERSIONS" "${RECENT_FLAG[@]}" "${BASE_FLAG[@]}" "${FROZEN_FLAG[@]}" --context "$BAKERY_CONTEXT" | jq --compact-output .)
           if [ "$IS_FORK" = "true" ]; then
             # Skip arm64 for fork PRs — paid runners may not be available
             FULL_MATRIX=$(echo "$FULL_MATRIX" | jq --compact-output '[.[] | select(.platform != "linux/arm64")]')
           fi
           echo "platform_matrix=$FULL_MATRIX" >> "$GITHUB_OUTPUT"
+          if [[ -s "$FROZEN_FILE" ]]; then echo "frozen_artifacts=$(< "$FROZEN_FILE")" >> "$GITHUB_OUTPUT"; fi
 
       - name: Images by Version
         id: images-by-version
@@ -167,6 +174,8 @@ jobs:
           fi
           RECENT_FLAG=()
           (( RECENT > 0 )) && RECENT_FLAG=(--recent "$RECENT")
+          FROZEN_FILE="$RUNNER_TEMP/frozen-artifacts.json"
+          [[ -s "$FROZEN_FILE" ]] && export BAKERY_FROZEN_ARTIFACTS="$(< "$FROZEN_FILE")"
           result=$(bakery ci matrix --quiet --dev-versions "$DEV_VERSIONS" --matrix-versions "$MATRIX_VERSIONS" "${RECENT_FLAG[@]}" "${BASE_FLAG[@]}" --exclude platform --context "$BAKERY_CONTEXT")
           echo "versions_matrix=$(echo "$result" | jq --compact-output .)" >> "$GITHUB_OUTPUT"
 
@@ -217,6 +226,8 @@ jobs:
     # Guard here so an empty change-aware matrix produces 'skipped' instead of 'failure'.
     if: ${{ needs.matrix.outputs.platform-matrix != '[]' }}
     timeout-minutes: 120
+    env:
+      BAKERY_FROZEN_ARTIFACTS: ${{ needs.matrix.outputs.frozen-artifacts }}
     permissions:
       contents: read
       packages: read

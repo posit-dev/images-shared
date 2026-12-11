@@ -6,7 +6,7 @@ import requests
 from pydantic import BaseModel, Field, computed_field, HttpUrl
 
 from posit_bakery.config.image.build_os import BuildOS, TargetPlatform
-from posit_bakery.config.image.posit_product import resolvers
+from posit_bakery.config.image.posit_product import frozen, resolvers
 from posit_bakery.config.image.posit_product.const import (
     CALVER_REGEX_PATTERN,
     ProductEnum,
@@ -407,11 +407,40 @@ def get_product_artifact_by_channel(
     release_branch: str = "latest",
     platform: TargetPlatform = TargetPlatform.LINUX_AMD64,
 ) -> ReleaseChannelResult:
-    """Fetches the version and download URL for a given product, release channel, and OS."""
+    """Fetches the version and download URL for a given product, release channel, and OS.
+
+    Honors a frozen plan (see ``frozen``): replays it when BAKERY_FROZEN_ARTIFACTS is set, and records the outcome
+    when a matrix sidecar is being written.
+    """
     if product not in product_release_channel_url_map:
         raise ValueError(f"Product {product} is not supported.")
     if channel not in product_release_channel_url_map[product]:
         raise ValueError(f"Channel {channel} is not supported for product {product}.")
+    key = frozen.make_key(product, channel, os, version_override, release_branch, platform)
+    table = frozen.replay_table()
+    if table is not None:
+        entry = frozen.replay(table, key)
+        frozen.record(key, entry.get("result"), entry.get("error"))
+        if "error" in entry:
+            raise ValueError(entry["error"])
+        return ReleaseChannelResult.model_validate(entry["result"])
+    try:
+        result = _resolve_product_artifact(product, channel, os, version_override, release_branch, platform)
+    except (ValueError, requests.RequestException) as e:
+        frozen.record(key, error=str(e))
+        raise
+    frozen.record(key, result.model_dump(mode="json", exclude={"architecture_generalized_download_url"}))
+    return result
+
+
+def _resolve_product_artifact(
+    product: ProductEnum,
+    channel: ReleaseChannelEnum,
+    os: BuildOS,
+    version_override: str | None,
+    release_branch: str,
+    platform: TargetPlatform,
+) -> ReleaseChannelResult:
 
     metadata = _make_resolver_metadata(os, product)
     metadata["release_branch"] = release_branch

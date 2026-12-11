@@ -229,6 +229,28 @@ def select_targets(config: "BakeryConfig", settings: BakerySettings, *, sort: bo
             )
         seen[target.uid] = target
 
+    # Dev builds of one version from different channels that were not collapsed have different artifacts but
+    # would push the same versioned tags. Refuse before anything is built or pushed.
+    claims: dict[tuple, ImageTarget] = {}
+    for target in targets:
+        if not target.image_version.isDevelopmentVersion:
+            continue
+        claim = (
+            target.image_name,
+            target.image_version.name,
+            target.image_variant.name if target.image_variant else None,
+            target.image_os.name if target.image_os else None,
+        )
+        other = claims.setdefault(claim, target)
+        if other is not target:
+            raise BakeryError(
+                f"Conflicting dev builds for '{target.image_name}' {target.image_version.name}"
+                f"{' ' + target.image_os.name if target.image_os else ''}: the "
+                f"{other.release_channel.value} and {target.release_channel.value} channels resolve the same version "
+                "to different artifacts, so both would publish the same versioned tags. Build one channel at a "
+                "time (--dev-channel)."
+            )
+
     return targets
 
 
