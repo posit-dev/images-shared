@@ -1509,7 +1509,7 @@ class TestBakeryConfig:
                 apt-mark hold quarto && \\
                 apt-get clean -yqq && \\
                 rm -rf /var/lib/apt/lists/* && \\
-                GH_TOKEN="$([ -s /run/secrets/github_token ] && cat /run/secrets/github_token)" CI=true /opt/quarto/bin/quarto install tinytex --no-prompt
+                (if [ -s /run/secrets/github_token ]; then read -r GH_TOKEN < /run/secrets/github_token || true; export GH_TOKEN; fi; CI=true /opt/quarto/bin/quarto install tinytex --no-prompt)
         """)
         assert (
             expected_std_containerfile
