@@ -246,6 +246,10 @@ class BaseImageDevelopmentVersion(BakeryYAMLModel, abc.ABC):
                 os_version.artifactDownloadURL = default_urls.get(os_version.name, "")
         return list(self.os)
 
+    def as_image_versions(self) -> list:
+        """Return the ImageVersions built from this dev version (more than one only when artifact versions differ)."""
+        return [self.as_image_version()]
+
     def _get_dependencies_for_matrix(self, version: str) -> list:
         """Return the dependency list to attach when the parent image has a matrix.
 

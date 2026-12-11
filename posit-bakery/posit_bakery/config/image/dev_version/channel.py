@@ -8,6 +8,7 @@ from posit_bakery.config.image.build_os import DEFAULT_OS, DEFAULT_PLATFORMS
 from posit_bakery.config.image.dev_version.base import BaseImageDevelopmentVersion
 from posit_bakery.config.image.posit_product.const import ProductEnum, ReleaseChannelEnum
 from posit_bakery.config.image.posit_product.main import get_product_artifact_by_channel
+from posit_bakery.config.image.version import ImageVersion
 from posit_bakery.config.image.version_os import ImageVersionOS
 
 log = logging.getLogger(__name__)
@@ -155,11 +156,101 @@ class ImageDevelopmentVersionFromProductChannel(BaseImageDevelopmentVersion):
                 log.warning(f"Excluding OS '{os_version.name}' from {repr(self)}: {e}")
         return resolved
 
-    def as_image_version(self):
-        """Convert to a standard image version, adding channel_latest to metadata."""
-        # Local import mirrors the pattern in base.py to avoid any circular-import risk.
-        from posit_bakery.config.image.version import ImageVersion
+    @property
+    def plans_platform_artifacts(self) -> bool:
+        """Whether builds resolve one artifact per OS and architecture (Workbench/Session Init dev channels)."""
+        return self.product in (ProductEnum.WORKBENCH, ProductEnum.WORKBENCH_SESSION) and self.channel in (
+            ReleaseChannelEnum.PREVIEW,
+            ReleaseChannelEnum.DAILY,
+        )
 
+    def _resolve_version_groups(self) -> list[ImageVersion]:
+        """Resolve every requested OS and architecture and group the results by exact artifact version.
+
+        Architectures that share a version stay in one ImageVersionOS (one Bake target); different versions
+        become separate ImageVersions. An unpinned platform missing from the index is excluded with a warning;
+        pin errors propagate. A platform is never filled in from a sibling's artifact.
+        """
+        from posit_bakery.config.image.posit_product.errors import (
+            ArtifactNotAvailableError,
+            VersionSubstitutionError,
+        )
+
+        # version -> {"latest": bool, "os": {os name: (ImageVersionOS, {platform: url})}}
+        groups: dict[str, dict] = {}
+        for os_version in self.os:
+            for platform in os_version.platforms:
+                try:
+                    result = get_product_artifact_by_channel(
+                        self.product,
+                        self.channel,
+                        os_version.buildOS,
+                        version_override=self.version_override,
+                        release_branch=self.release_branch or "latest",
+                        platform=platform,
+                    )
+                except (ArtifactNotAvailableError, VersionSubstitutionError):
+                    raise
+                except (ValueError, ValidationError, requests.RequestException) as e:
+                    log.warning(f"Excluding {platform.value} of OS '{os_version.name}' from {repr(self)}: {e}")
+                    continue
+                group = groups.setdefault(result.version, {"latest": True, "os": {}})
+                group["latest"] = group["latest"] and result.channel_latest
+                group["os"].setdefault(os_version.name, (os_version, {}))[1][platform] = str(result.download_url)
+        if not groups:
+            raise RuntimeError(f"No OSes could be resolved for {repr(self)}")
+
+        # An OS built at several versions would have each group claim the same moving tag.
+        os_group_count: dict[str, int] = {}
+        for group in groups.values():
+            for name in group["os"]:
+                os_group_count[name] = os_group_count.get(name, 0) + 1
+
+        release_channel = self.get_release_channel()
+        versions = []
+        for version, group in groups.items():
+            resolved_os = []
+            for name, (os_version, urls) in group["os"].items():
+                resolved_os.append(
+                    os_version.model_copy(
+                        update={
+                            "platforms": list(urls),
+                            "artifactURLs": {p.value.split("/")[1]: u for p, u in urls.items()},
+                            "artifactDownloadURL": next(iter(urls.values())) if len(urls) == 1 else None,
+                            "channelTagConflict": os_group_count[name] > 1,
+                        }
+                    )
+                )
+            versions.append(
+                ImageVersion(
+                    name=version,
+                    subpath=f".dev-{version}".replace(" ", "-").lower(),
+                    parent=self.parent,
+                    extraRegistries=self.extraRegistries,
+                    overrideRegistries=self.overrideRegistries,
+                    os=resolved_os,
+                    values=self.values,
+                    latest=False,
+                    dependencies=self.parent.resolve_dependency_versions(),
+                    ephemeral=True,
+                    isDevelopmentVersion=True,
+                    metadata={"channel_latest": group["latest"], "release_channel": release_channel},
+                )
+            )
+        return versions
+
+    def as_image_versions(self) -> list[ImageVersion]:
+        """Return one ImageVersion per distinct resolved artifact version."""
+        if self.plans_platform_artifacts:
+            return self._resolve_version_groups()
+        return [self._legacy_image_version()]
+
+    def as_image_version(self):
+        """Return the first resolved ImageVersion; use as_image_versions() when versions may differ."""
+        return self.as_image_versions()[0]
+
+    def _legacy_image_version(self):
+        """Convert to a standard image version, adding channel_latest to metadata."""
         resolved_os = self._resolve_os_urls()
         if not resolved_os:
             raise RuntimeError(f"No OSes could be resolved for {repr(self)}")

@@ -390,7 +390,11 @@ def _make_resolver_metadata(_os: BuildOS, product: ProductEnum):
         # Keys used by the release index API build manifest.
         dev_arch = "x86_64" if _os.family in (OSFamilyEnum.REDHAT_LIKE, OSFamilyEnum.SUSE_LIKE) else "amd64"
         meta["workbench_product_key"] = "session" if product == ProductEnum.WORKBENCH_SESSION else "workbench"
-        meta["workbench_platform_key"] = f"{meta['download_json_os']}-{dev_arch}"
+        # Session Init ships one multi-distro tarball per architecture; the builder OS does not select it.
+        if product == ProductEnum.WORKBENCH_SESSION:
+            meta["workbench_platform_key"] = "multi-x86_64"
+        else:
+            meta["workbench_platform_key"] = f"{meta['download_json_os']}-{dev_arch}"
 
     return meta
 
@@ -412,6 +416,6 @@ def get_product_artifact_by_channel(
     metadata = _make_resolver_metadata(os, product)
     metadata["release_branch"] = release_branch
     if "workbench_platform_key" in metadata and platform == TargetPlatform.LINUX_ARM64:
-        metadata["workbench_platform_key"] = f"{metadata['download_json_os']}-arm64"
+        metadata["workbench_platform_key"] = metadata["workbench_platform_key"].rsplit("-", 1)[0] + "-arm64"
 
     return product_release_channel_url_map[product][channel].get(metadata, version_override)

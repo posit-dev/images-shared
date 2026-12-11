@@ -417,6 +417,27 @@ class ImageVersion(BakeryPathMixin, BakeryYAMLModel):
             return None
         return ParsedVersion.parse(self.name)
 
+    def artifact_urls_file(self, version_os: "ImageVersionOS") -> Path:
+        """Repo-root-relative path of the planned artifact lookup for an OS (unique per version group and OS)."""
+        name = f"artifact-urls.{version_os.extension or 'default'}.tsv"
+        return (self.path / name).relative_to(self.parent.parent.path)
+
+    def _write_artifact_urls(self, version_os: "ImageVersionOS | None") -> None:
+        """Write ``<Docker architecture>\t<URL>`` rows for the OS's planned artifacts, one per architecture."""
+        if version_os is None or not version_os.artifactURLs:
+            return
+        rows = []
+        for arch, url in version_os.artifactURLs.items():
+            if any(c.isspace() for c in arch + url):
+                raise ValueError(f"Artifact lookup entry for '{arch}' contains whitespace: {url!r}")
+            rows.append(f"{arch}\t{url}\n")
+        (self.parent.parent.path / self.artifact_urls_file(version_os)).write_text("".join(rows), encoding="utf-8")
+
+    def _containerfile_os(self, tpl_rel_path: str) -> "ImageVersionOS | None":
+        """Match a Containerfile template name's OS extension to this version's OSes."""
+        ext = tpl_rel_path.removesuffix(".jinja2").split(".")[-1]
+        return next((o for o in self.os if o.extension == ext), None)
+
     def generate_template_values(
         self,
         variant: Union["ImageVariant", None] = None,
@@ -454,6 +475,8 @@ class ImageVersion(BakeryPathMixin, BakeryYAMLModel):
             }
             if version_os.artifactDownloadURL is not None:
                 values["Image"]["DownloadURL"] = str(version_os.artifactDownloadURL)
+            if version_os.artifactURLs:
+                values["Image"]["ArtifactURLsFile"] = str(self.artifact_urls_file(version_os))
         if self.values:
             values.update(self.values)
 
@@ -558,6 +581,7 @@ class ImageVersion(BakeryPathMixin, BakeryYAMLModel):
                         )
                         continue
 
+                    self._write_artifact_urls(containerfile_os)
                     for variant in variants:
                         template_values = self.generate_template_values(variant, containerfile_os)
                         containerfile: Path = self.path / f"{containerfile_base_name}.{variant.extension}"
@@ -589,7 +613,12 @@ class ImageVersion(BakeryPathMixin, BakeryYAMLModel):
                     rel_path = tpl_rel_path.removesuffix(".jinja2")
                     output_file = self.path / rel_path
                     output_file.parent.mkdir(parents=True, exist_ok=True)
-                    template_values = self.generate_template_values()
+                    # Variant-less Containerfiles still need their OS values and artifact lookup.
+                    plain_os = (
+                        self._containerfile_os(tpl_rel_path) if tpl_rel_path.startswith("Containerfile") else None
+                    )
+                    self._write_artifact_urls(plain_os)
+                    template_values = self.generate_template_values(None, plain_os)
                     try:
                         rendered = tpl.render(**template_values)
                     except (jinja2.TemplateError, BakeryTemplateError) as e:

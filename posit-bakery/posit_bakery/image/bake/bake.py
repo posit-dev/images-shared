@@ -117,9 +117,7 @@ class BakeTarget(BaseModel):
         :param push: If True, include cache-to in the target to push cache layers to the registry.
         """
         kwargs = {"tags": image_target.tags.as_strings()}
-        effective_platforms = platforms or (
-            image_target.image_os.platforms if image_target.image_os is not None else DEFAULT_PLATFORMS
-        )
+        effective_platforms = image_target.effective_platforms(platforms)
         cache_platform = effective_platforms[0] if len(effective_platforms) == 1 else None
         cache_name = image_target.cache_name(platform=cache_platform)
         if cache_name is not None:
@@ -151,7 +149,7 @@ class BakeTarget(BaseModel):
             labels=image_target.labels,
             args=image_target.build_args,
             target=image_target.build_target,
-            platforms=image_target.image_os.platforms if image_target.image_os is not None else DEFAULT_PLATFORMS,
+            platforms=effective_platforms,
             **kwargs,
         )
 
@@ -279,7 +277,11 @@ class BakePlan(BaseModel):
 
         _set = {}
         if platforms:
-            _set["*.platform"] = ",".join(platforms)
+            # Per target: a global override would broaden targets that cover fewer platforms.
+            for name, target in self.target.items():
+                narrowed = [p for p in target.platforms if p in platforms]
+                if narrowed:
+                    _set[f"{name}.platform"] = ",".join(narrowed)
         if cache_from:
             _set["*.cache-from"] = cache_from
         if cache_to:

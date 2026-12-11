@@ -368,7 +368,17 @@ class ImageTarget(BaseModel):
         that floating {{ Channel }} tags (which should always point at the head) are
         suppressed. Defaults to True for non-channel sources.
         """
+        if self.image_os is not None and self.image_os.channelTagConflict:
+            return False
         return bool(self.image_version.metadata.get("channel_latest", True))
+
+    def effective_platforms(self, override: list[str] | None = None) -> list[str]:
+        """This target's platforms, narrowed (never broadened) to ``override`` when one is given."""
+        if self.image_os is None:
+            return list(override or DEFAULT_PLATFORMS)
+        if not override:
+            return list(self.image_os.platforms)
+        return [p for p in self.image_os.platforms if p in override]
 
     @property
     def push_sort_key(self) -> tuple[str, bool, "ParsedVersion", int, str, str, str]:
@@ -742,7 +752,7 @@ class ImageTarget(BaseModel):
 
         cache_from = None
         cache_to = None
-        build_platforms = platforms or (self.image_os.platforms if self.image_os else DEFAULT_PLATFORMS)
+        build_platforms = self.effective_platforms(platforms)
         cache_platform = build_platforms[0] if build_platforms and len(build_platforms) == 1 else None
         cache_name = self.cache_name(platform=cache_platform)
         if cache_name is not None:
@@ -783,7 +793,7 @@ class ImageTarget(BaseModel):
                 cache_from=cache_from,
                 cache_to=cache_to,
                 metadata_file=metadata_file,
-                platforms=platforms or self.image_os.platforms,
+                platforms=build_platforms,
                 target=self.build_target,
                 secrets=[s.as_cli_option() for s in self.resolved_build_secrets],
                 progress=progress,
