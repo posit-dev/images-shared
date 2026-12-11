@@ -68,13 +68,17 @@ def _collapse_dev_channel(existing: ImageVersion, incoming: ImageVersion, image_
 
     # shortcut: patterns from either channel's entry apply to the whole collapsed build (all its channels),
     # split per-channel patterns if a repo needs channel-exclusive tags on identical builds.
-    if existing.tagPatterns is not None or incoming.tagPatterns is not None:
+    if existing.overrideTagPatterns or incoming.overrideTagPatterns:
 
-        def _base(v: ImageVersion) -> list[TagPattern]:
-            return v.tagPatterns if v.tagPatterns is not None else image_tag_patterns
+        def _resolved(v: ImageVersion) -> list[TagPattern]:
+            return v.overrideTagPatterns or [*image_tag_patterns, *v.extraTagPatterns]
 
-        existing.tagPatterns = list(dict.fromkeys([*_base(existing), *_base(incoming)]))
-    existing.extraTagPatterns = list(dict.fromkeys([*existing.extraTagPatterns, *incoming.extraTagPatterns]))
+        merged = list(dict.fromkeys([*_resolved(existing), *_resolved(incoming)]))
+        # Clear extras first: assignment is validated and the two fields are mutually exclusive.
+        existing.extraTagPatterns = []
+        existing.overrideTagPatterns = merged
+    else:
+        existing.extraTagPatterns = list(dict.fromkeys([*existing.extraTagPatterns, *incoming.extraTagPatterns]))
 
 
 class Image(BakeryPathMixin, BakeryYAMLModel):
@@ -379,6 +383,11 @@ class Image(BakeryPathMixin, BakeryYAMLModel):
 
         return all_registries
 
+    @property
+    def all_tag_patterns(self) -> list[TagPattern]:
+        """Returns this image's tagPatterns (or the defaults) followed by its extraTagPatterns."""
+        return list(dict.fromkeys([*self.tagPatterns, *self.extraTagPatterns]))
+
     def resolve_dependency_versions(self) -> list[DependencyVersions]:
         """Resolves the dependency versions for this image.
 
@@ -664,7 +673,7 @@ class Image(BakeryPathMixin, BakeryYAMLModel):
                 continue
             existing = resolved.get(image_version.name)
             if existing is not None:
-                _collapse_dev_channel(existing, image_version, self.tagPatterns)
+                _collapse_dev_channel(existing, image_version, self.all_tag_patterns)
                 log.info(
                     f"Collapsed {self.name} {repr(dev_version)} into existing {image_version.name} build "
                     f"(channels: {', '.join(existing.metadata.get('release_channels', []))})."

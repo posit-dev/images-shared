@@ -1,7 +1,7 @@
 import logging
-from typing import Annotated, Union
+from typing import Annotated, Union, Self
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from posit_bakery.config.tag import TagPattern
 from posit_bakery.config.shared import BakeryYAMLModel, ExtensionField, TagDisplayNameField, TagDisplayNameItem
@@ -48,13 +48,23 @@ class ImageVariant(BakeryYAMLModel):
         list[TagPattern],
         Field(
             default_factory=list,
-            description="List of tag patterns appended to the image's patterns for this variant. Equivalent to "
-            "extraTagPatterns.",
+            description="Deprecated: use extraTagPatterns. Tag patterns appended to the inherited patterns for this "
+            "variant.",
         ),
     ]
     extraTagPatterns: Annotated[
         list[TagPattern],
-        Field(default_factory=list, description="List of tag patterns appended to the image's patterns."),
+        Field(
+            default_factory=list,
+            description="Tag patterns appended to the image and version's tag patterns for this variant.",
+        ),
+    ]
+    overrideTagPatterns: Annotated[
+        list[TagPattern],
+        Field(
+            default_factory=list,
+            description="Tag patterns to use in place of all image and version tag patterns for this variant.",
+        ),
     ]
     options: Annotated[
         list[ToolField],
@@ -68,6 +78,16 @@ class ImageVariant(BakeryYAMLModel):
             "if the variant does not install them.",
         ),
     ]
+
+    @model_validator(mode="after")
+    def extra_tag_patterns_or_override_tag_patterns(self) -> Self:
+        """Ensures that overrideTagPatterns is not combined with extraTagPatterns or tagPatterns."""
+        if self.overrideTagPatterns and (self.extraTagPatterns or self.tagPatterns):
+            raise ValueError(
+                f"Only one of 'extraTagPatterns' (or 'tagPatterns') or 'overrideTagPatterns' can be defined for "
+                f"image variant '{self.name}'."
+            )
+        return self
 
     def __hash__(self):
         """Unique hash for an ImageVariant object."""

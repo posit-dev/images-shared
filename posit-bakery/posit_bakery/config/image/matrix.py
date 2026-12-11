@@ -131,13 +131,19 @@ class ImageMatrix(BakeryPathMixin, BakeryYAMLModel):
         str | None,
         Field(default=None, description="Target build stage for the Docker --target flag."),
     ]
-    tagPatterns: Annotated[
-        list[TagPattern] | None,
-        Field(default=None, description="Tag patterns to use in place of the image's tagPatterns for matrix versions."),
-    ]
     extraTagPatterns: Annotated[
         list[TagPattern],
-        Field(default_factory=list, description="Tag patterns appended to the inherited patterns for matrix versions."),
+        Field(
+            default_factory=list, description="Tag patterns appended to the image's tag patterns for matrix versions."
+        ),
+    ]
+    overrideTagPatterns: Annotated[
+        list[TagPattern],
+        Field(
+            default_factory=list,
+            description="Tag patterns to use in place of the image's tagPatterns and extraTagPatterns for matrix "
+            "versions.",
+        ),
     ]
 
     @model_validator(mode="before")
@@ -322,6 +328,11 @@ class ImageMatrix(BakeryPathMixin, BakeryYAMLModel):
         if self.extraRegistries and self.overrideRegistries:
             raise ValueError(
                 f"Only one of 'extraRegistries' or 'overrideRegistries' can be defined for image matrix with name "
+                f"pattern '{self.namePattern}'."
+            )
+        if self.extraTagPatterns and self.overrideTagPatterns:
+            raise ValueError(
+                f"Only one of 'extraTagPatterns' or 'overrideTagPatterns' can be defined for image matrix with name "
                 f"pattern '{self.namePattern}'."
             )
         return self
@@ -790,8 +801,8 @@ class ImageMatrix(BakeryPathMixin, BakeryYAMLModel):
                 latest=is_latest,
                 isLatestPatchCombination=is_latest_patch,
                 buildTarget=self.buildTarget,
-                tagPatterns=self.tagPatterns,
                 extraTagPatterns=self.extraTagPatterns,
+                overrideTagPatterns=self.overrideTagPatterns,
             )
             image_versions.append(image_version)
 
