@@ -458,6 +458,11 @@ class TestImageTarget:
         variant.overrideTagPatterns = [TagPattern(patterns=["{{ Version }}-variant-override"])]
         assert suffixes() == {"1.0.0-variant-override"}
 
+        # An explicit empty variant override is unset: inherited tags plus variant extras remain.
+        variant.overrideTagPatterns = []
+        variant.extraTagPatterns = [TagPattern(patterns=["{{ Version }}-variant-extra"])]
+        assert suffixes() == {"1.0.0-override", "1.0.0-variant-extra"}
+
     @pytest.mark.parametrize("field", ["extraTagPatterns", "tagPatterns"])
     def test_variant_override_tag_patterns_exclusive(self, field):
         """A variant cannot combine overrideTagPatterns with extraTagPatterns or the deprecated tagPatterns."""

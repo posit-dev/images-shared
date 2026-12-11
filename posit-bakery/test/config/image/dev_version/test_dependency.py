@@ -105,6 +105,16 @@ class TestValidation:
                 overrideRegistries=[{"host": "docker.io", "namespace": "posit"}],
             )
 
+    def test_extra_and_override_tag_patterns_mutually_exclusive(self):
+        patterns = [{"patterns": ["{{ Version }}"]}]
+        with pytest.raises(ValidationError, match="overrideTagPatterns"):
+            ImageDevelopmentVersionFromDependency(
+                dependency="positron",
+                os=[_UBUNTU_24_OS],
+                extraTagPatterns=patterns,
+                overrideTagPatterns=patterns,
+            )
+
     def test_max_one_primary_os(self):
         with pytest.raises(
             ValidationError,

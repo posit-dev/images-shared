@@ -773,43 +773,50 @@ class TestImage:
         ]
         assert version.metadata["channel_latest"] is True
 
-    def test_load_dev_versions_collapse_merges_tag_patterns(self):
-        """Collapsing dev channels keeps every entry's base and extra tag patterns."""
+    @staticmethod
+    def _load_dev_channels(dev_versions):
+        """Load stream dev versions that all resolve to version 1.1.0."""
         context = Path(__file__).parent.parent.parent / "contexts" / "with-dev-versions"
         mock_parent = MagicMock(spec=BakeryConfigDocument)
         mock_parent.path = context
-
-        def dev(channel, **kwargs):
-            return {
-                "sourceType": "stream",
-                "product": "workbench",
-                "channel": channel,
-                "os": [{"name": "Ubuntu 24.04", "primary": True}],
-                **kwargs,
-            }
-
         with patch("posit_bakery.config.image.dev_version.channel.get_product_artifact_by_channel") as mock_get:
             mock_get.return_value = ReleaseChannelResult(
                 version="1.1.0", download_url="https://example.com/image.tar.gz"
             )
-            i = Image(
-                name="my-image",
-                parent=mock_parent,
-                devVersions=[
-                    dev("daily", extraTagPatterns=[{"patterns": ["daily-extra"]}]),
-                    dev("preview", overrideTagPatterns=[{"patterns": ["preview-override"]}]),
-                ],
-            )
+            i = Image(name="my-image", parent=mock_parent, devVersions=dev_versions)
             i.load_dev_versions()
+        return i
+
+    @staticmethod
+    def _dev(channel, **kwargs):
+        return {
+            "sourceType": "stream",
+            "product": "workbench",
+            "channel": channel,
+            "os": [{"name": "Ubuntu 24.04", "primary": True}],
+            **kwargs,
+        }
+
+    @pytest.mark.parametrize("order", [("daily", "preview"), ("preview", "daily")])
+    def test_load_dev_versions_collapse_rejects_different_tag_patterns(self, order):
+        """Collapsing dev channels with different tag patterns fails loading, in either entry order."""
+        options = {
+            "daily": {"extraTagPatterns": [{"patterns": ["daily-extra"]}]},
+            "preview": {"overrideTagPatterns": [{"patterns": ["preview-override"]}]},
+        }
+        with pytest.raises(ValueError, match=r"different tag patterns.*1\.1\.0|1\.1\.0.*different tag patterns"):
+            self._load_dev_channels([self._dev(channel, **options[channel]) for channel in order])
+
+    def test_load_dev_versions_collapse_keeps_identical_tag_patterns(self):
+        """Collapsing dev channels with identical tag options keeps those patterns untouched."""
+        extra = [{"patterns": ["dev-extra"]}]
+        i = self._load_dev_channels(
+            [self._dev("daily", extraTagPatterns=extra), self._dev("preview", extraTagPatterns=extra)]
+        )
 
         version = i.get_version("1.1.0")
-        # Daily's resolved patterns (image patterns + its extras) are kept alongside preview's override.
-        assert version.overrideTagPatterns == [
-            *i.all_tag_patterns,
-            TagPattern(patterns=["daily-extra"]),
-            TagPattern(patterns=["preview-override"]),
-        ]
-        assert version.extraTagPatterns == []
+        assert version.extraTagPatterns == [TagPattern(patterns=["dev-extra"])]
+        assert version.overrideTagPatterns == []
 
     def test_tag_patterns_yaml_round_trip(self):
         """Version and matrix tag patterns with filters survive a YAML dump and reload."""

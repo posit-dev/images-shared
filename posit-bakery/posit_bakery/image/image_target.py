@@ -555,10 +555,12 @@ class ImageTarget(BaseModel):
                     f"{'digest-only ' if digest_only else ''}reference; trying older metadata."
                 )
 
-        if not self.tags:
+        tags = self.tags
+        if not tags:
             raise BakeryError(
                 f"Image target '{self.uid}' has no tags and no usable build metadata reference for platform "
-                f"'{platform}'. Check its tagPatterns; an empty list produces no tags."
+                f"'{platform}'. Check the effective tag patterns (and their 'only' filters) for this image, "
+                "version and variant; none of them produced a tag."
             )
 
         if self.build_metadata:
@@ -566,10 +568,10 @@ class ImageTarget(BaseModel):
             # which artifact downstream consumers act on (e.g. a security scan).
             log.warning(
                 f"No usable build metadata reference for '{self.uid}' on platform '{platform}'; "
-                f"falling back to tag '{self.tags[0]}'."
+                f"falling back to tag '{tags[0]}'."
             )
 
-        return str(self.tags[0])
+        return str(tags[0])
 
     def build_metadata_for_platform(self, platform: str) -> BuildMetadata | None:
         """Returns the most recent build metadata matching ``platform``, if any.

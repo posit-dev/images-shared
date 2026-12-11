@@ -23,7 +23,7 @@ from .version import ImageVersion
 log = logging.getLogger(__name__)
 
 
-def _collapse_dev_channel(existing: ImageVersion, incoming: ImageVersion, image_tag_patterns: list[TagPattern]) -> None:
+def _collapse_dev_channel(existing: ImageVersion, incoming: ImageVersion) -> None:
     """Merge a duplicate dev-channel resolution into an already-loaded build (#632).
 
     The two builds are byte-identical (same version, subpath, Containerfile) and
@@ -31,6 +31,9 @@ def _collapse_dev_channel(existing: ImageVersion, incoming: ImageVersion, image_
     channel as the canonical identity (UID), and floats a {{ Channel }} tag only for
     channels whose head is at this version, so ``channel_latest`` is the union of the
     merged channels' heads.
+
+    :raises ValueError: If the two entries resolve to different tag patterns, since the collapsed build
+        carries a single tag pattern set.
     """
     from posit_bakery.config.image.posit_product.const import RELEASE_CHANNEL_PRECEDENCE, ReleaseChannelEnum
 
@@ -56,6 +59,13 @@ def _collapse_dev_channel(existing: ImageVersion, incoming: ImageVersion, image_
         channel = md.get("release_channel")
         return {_channel_value(channel)} if channel is not None else set()
 
+    if set(existing.all_tag_patterns) != set(incoming.all_tag_patterns):
+        raise ValueError(
+            f"Dev channels {sorted(_all_channels(existing.metadata) | _all_channels(incoming.metadata))} of image "
+            f"version '{existing.name}' resolve to the same build but have different tag patterns. "
+            "Give those devVersions the same extraTagPatterns/overrideTagPatterns."
+        )
+
     heads = _head_channels(existing.metadata) | _head_channels(incoming.metadata)
     all_channels = _all_channels(existing.metadata) | _all_channels(incoming.metadata)
     canonical = min(all_channels, key=lambda c: rank.get(c, len(rank)))
@@ -65,20 +75,6 @@ def _collapse_dev_channel(existing: ImageVersion, incoming: ImageVersion, image_
         ReleaseChannelEnum(c) for c in sorted(heads, key=lambda c: rank.get(c, len(rank)))
     ]
     existing.metadata["channel_latest"] = bool(heads)
-
-    # shortcut: patterns from either channel's entry apply to the whole collapsed build (all its channels),
-    # split per-channel patterns if a repo needs channel-exclusive tags on identical builds.
-    if existing.overrideTagPatterns or incoming.overrideTagPatterns:
-
-        def _resolved(v: ImageVersion) -> list[TagPattern]:
-            return v.overrideTagPatterns or [*image_tag_patterns, *v.extraTagPatterns]
-
-        merged = list(dict.fromkeys([*_resolved(existing), *_resolved(incoming)]))
-        # Clear extras first: assignment is validated and the two fields are mutually exclusive.
-        existing.extraTagPatterns = []
-        existing.overrideTagPatterns = merged
-    else:
-        existing.extraTagPatterns = list(dict.fromkeys([*existing.extraTagPatterns, *incoming.extraTagPatterns]))
 
 
 class Image(BakeryPathMixin, BakeryYAMLModel):
@@ -673,7 +669,7 @@ class Image(BakeryPathMixin, BakeryYAMLModel):
                 continue
             existing = resolved.get(image_version.name)
             if existing is not None:
-                _collapse_dev_channel(existing, image_version, self.all_tag_patterns)
+                _collapse_dev_channel(existing, image_version)
                 log.info(
                     f"Collapsed {self.name} {repr(dev_version)} into existing {image_version.name} build "
                     f"(channels: {', '.join(existing.metadata.get('release_channels', []))})."

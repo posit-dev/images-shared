@@ -362,6 +362,14 @@ class ImageVersion(BakeryPathMixin, BakeryYAMLModel):
             raise ValueError(
                 f"Only one of 'extraRegistries' or 'overrideRegistries' can be defined for image version '{self.name}'."
             )
+        return self
+
+    @model_validator(mode="after")
+    def extra_tag_patterns_or_override_tag_patterns(self) -> Self:
+        """Ensures that extraTagPatterns and overrideTagPatterns are not both non-empty.
+
+        :raises ValueError: If both extraTagPatterns and overrideTagPatterns are non-empty.
+        """
         if self.extraTagPatterns and self.overrideTagPatterns:
             raise ValueError(
                 f"Only one of 'extraTagPatterns' or 'overrideTagPatterns' can be defined for image version "
