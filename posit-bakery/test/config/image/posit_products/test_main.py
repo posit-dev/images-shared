@@ -2,9 +2,8 @@ from typing import cast
 
 import pytest
 
-from posit_bakery.config.image.build_os import SUPPORTED_OS, BuildOS
+from posit_bakery.config.image.build_os import SUPPORTED_OS, BuildOS, TargetPlatform
 from posit_bakery.config.image.posit_product.const import (
-    WORKBENCH_RELEASE_URL,
     ProductEnum,
     ReleaseChannelEnum,
     ReleaseStreamEnum,
@@ -809,7 +808,7 @@ class TestGetProductArtifactByChannel:
 
 
 class TestWorkbenchDevelopmentAPI:
-    def test_development_channels_use_the_new_api(self, mocker):
+    def test_default_branch_uses_one_platform_entry(self, mocker):
         from test.config.conftest import patch_testdata_response
 
         mock_session = mocker.patch("posit_bakery.config.image.posit_product.main.cached_session")
@@ -826,13 +825,9 @@ class TestWorkbenchDevelopmentAPI:
             "rstudio-workbench-2025.04.0-daily-404.pro4-amd64.deb"
         )
         requested_urls = [call.args[0] for call in mock_session.return_value.get.call_args_list]
-        # The index is fetched once; each field resolver fetches the build (the real session caches the repeat).
-        assert requested_urls == [
-            WORKBENCH_RELEASE_URL,
-            *["https://dailies.rstudio.com/api/v1/build/2025.04.0-daily+404.pro4/index.json"] * 2,
-        ]
+        assert requested_urls == ["https://dailies.rstudio.com/rstudio/latest/index.json"]
 
-    def test_preview_channel_uses_release_index_api(self, patch_requests_get):
+    def test_preview_channel_uses_branch_index(self, patch_requests_get):
         result = get_product_artifact_by_channel(
             ProductEnum.WORKBENCH_SESSION, ReleaseChannelEnum.PREVIEW, SUPPORTED_OS["ubuntu"]["24"]
         )
@@ -857,22 +852,40 @@ class TestWorkbenchDevelopmentAPI:
 
 
 class TestGetProductArtifactByChannelReleaseBranch:
-    """release_branch selects a Workbench development entry in the release index."""
+    @pytest.mark.parametrize(
+        ("platform", "key", "version", "suffix"),
+        [
+            (TargetPlatform.LINUX_AMD64, "rhel9-x86_64", "2026.12.0+298.pro10", "x86_64"),
+            (TargetPlatform.LINUX_ARM64, "rhel9-arm64", "2026.12.0+298.pro9", "aarch64"),
+        ],
+    )
+    def test_workbench_can_have_different_versions_by_architecture(self, mocker, platform, key, version, suffix):
+        session = mocker.patch("posit_bakery.config.image.posit_product.main.cached_session").return_value
+        arch = key.removeprefix("rhel9-")
+        url = f"https://dl.dailies.rstudio.com/server/rhel9/{arch}/workbench-{version.replace('+', '-')}-{suffix}.rpm"
+        session.get.return_value.json.return_value = {
+            "products": {"workbench": {"platforms": {key: {"version": version, "link": url}}}}
+        }
+        result = get_product_artifact_by_channel(
+            ProductEnum.WORKBENCH,
+            ReleaseChannelEnum.DAILY,
+            SUPPORTED_OS["rhel"]["9"],
+            platform=platform,
+        )
+        assert (result.version, str(result.download_url)) == (version, url)
 
-    def test_default_release_branch_uses_latest(self, mocker):
-        from test.config.conftest import patch_testdata_response
-
-        mock_session = mocker.patch("posit_bakery.config.image.posit_product.main.cached_session")
-        mocker.patch("posit_bakery.config.image.posit_product.resolvers.cached_session", mock_session)
-        mock_session.return_value.get.side_effect = patch_testdata_response
-
-        get_product_artifact_by_channel(ProductEnum.WORKBENCH, ReleaseChannelEnum.DAILY, SUPPORTED_OS["ubuntu"]["24"])
-
-        called_urls = [call.args[0] for call in mock_session.return_value.get.call_args_list]
-        assert called_urls == [
-            WORKBENCH_RELEASE_URL,
-            *["https://dailies.rstudio.com/api/v1/build/2025.04.0-daily+404.pro4/index.json"] * 2,
-        ]
+    def test_pin_without_a_platform_entry_has_context(self, mocker):
+        session = mocker.patch("posit_bakery.config.image.posit_product.main.cached_session").return_value
+        session.get.return_value.json.return_value = {"products": {"electron": {}, "server": {}}}
+        with pytest.raises(VersionSubstitutionError, match="latest.*workbench.*noble-arm64"):
+            get_product_artifact_by_channel(
+                ProductEnum.WORKBENCH,
+                ReleaseChannelEnum.DAILY,
+                SUPPORTED_OS["ubuntu"]["24"],
+                version_override="2026.12.0+298.pro10",
+                platform=TargetPlatform.LINUX_ARM64,
+            )
+        session.head.assert_not_called()
 
     def test_named_release_branch_is_selected(self, mocker):
         from test.config.conftest import patch_testdata_response
@@ -889,7 +902,9 @@ class TestGetProductArtifactByChannelReleaseBranch:
         )
 
         assert result.version == "2025.04.0-daily+404.pro4"
-        assert mock_session.return_value.get.call_args_list[0].args[0] == WORKBENCH_RELEASE_URL
+        mock_session.return_value.get.assert_called_once_with(
+            "https://dailies.rstudio.com/rstudio/apple-blossom/index.json"
+        )
 
 
 class TestDispatchOverride:
@@ -1012,17 +1027,8 @@ class TestDispatchOverride:
         make the substitution fall back to a literal "+" in the URL."""
         mock_session = mocker.patch("posit_bakery.config.image.posit_product.main.cached_session")
         mocker.patch("posit_bakery.config.image.posit_product.resolvers.cached_session", mock_session)
-        index_response = mocker.MagicMock()
-        index_response.json.return_value = {
-            "in_development": [
-                {
-                    "branch": "blue-mistflower",
-                    "latest_build": {"builds_url": "https://dailies.rstudio.com/api/v1/build/current/index.json"},
-                }
-            ]
-        }
-        build_response = mocker.MagicMock()
-        build_response.json.return_value = {
+        branch_response = mocker.MagicMock()
+        branch_response.json.return_value = {
             "products": {
                 "workbench": {
                     "platforms": {
@@ -1035,7 +1041,8 @@ class TestDispatchOverride:
                 }
             }
         }
-        mock_session.return_value.get.side_effect = [index_response, build_response, build_response]
+        missing_build_response = mocker.MagicMock(status_code=404)
+        mock_session.return_value.get.side_effect = [branch_response, missing_build_response]
         mock_session.return_value.head.return_value.ok = True
 
         result = get_product_artifact_by_channel(
