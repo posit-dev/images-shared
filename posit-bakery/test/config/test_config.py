@@ -1937,6 +1937,21 @@ class TestBakeryConfig:
 
         assert not version.path.exists()
 
+    def test_rerender_files_image_name_does_not_prefix_match(self, get_tmpcontext):
+        """An exact image name must not also render an image whose name merely starts with it."""
+        context = get_tmpcontext("merge-multi-image")
+        config = BakeryConfig.from_context(context)
+        versions = {i.name: i.versions[0] for i in config.model.images}
+        for name in versions:
+            (context / name / "template").mkdir(parents=True)
+        for version in versions.values():
+            shutil.rmtree(version.path, ignore_errors=True)
+
+        config.rerender_files(BakeryConfigFilter(image_name="test-alpha"))
+
+        assert versions["test-alpha"].path.exists()
+        assert not versions["test-alpha-extra"].path.exists()
+
     def test_rerender_files_with_regex(self, get_context, get_tmpcontext):
         """Test regenerating files for an existing version with no directory in the BakeryConfig."""
         context = get_tmpcontext("basic")

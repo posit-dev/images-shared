@@ -365,6 +365,26 @@ class TestBuildSummaryFlag:
         assert data["build_targets"] == 1
         assert data["platform_builds"] == 1
 
+    def test_bare_image_platform_is_normalized(self, mock_build_config):
+        result = runner.invoke(
+            app,
+            ["build", "--image-platform", "arm64", "--context", BASIC_CONTEXT],
+            catch_exceptions=False,
+            env=_ENV,
+        )
+        assert result.exit_code == 0
+        settings = mock_build_config.from_context.call_args.args[1]
+        assert settings.filter.image_platform == ["linux/arm64"]
+
+    def test_regex_image_platform_is_rejected(self, mock_build_config):
+        result = runner.invoke(
+            app,
+            ["build", "--image-platform", "/arm64/", "--context", BASIC_CONTEXT],
+            env=_ENV,
+        )
+        assert result.exit_code == 2
+        mock_build_config.from_context.assert_not_called()
+
     def test_plan_with_summary_prints_plan_json_and_the_counts_table(self, mock_build_config, mock_bake_plan):
         """--plan builds nothing, so there is nothing to measure: the counts view, not the
         sizes view, or every size column would be a dash."""

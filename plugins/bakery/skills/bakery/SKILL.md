@@ -231,7 +231,7 @@ gh run view <run-id> -R posit-dev/<repo> --log-failed
 | `--image-version <ver>` | Scope to a version |
 | `--image-variant <var>` | Scope to a variant (exact name, or `/regex/`) |
 | `--image-os <os>` | Scope to an OS (exact name, or `/regex/`) |
-| `--image-platform <plat>` | Scope to a platform (e.g. `linux/amd64`) |
+| `--image-platform <plat>` | Scope to a platform, e.g. `linux/amd64` (exact only; no regex) |
 | `--dev-versions [include\|exclude\|only]` | Include/exclude dev versions |
 | `--dev-channel [release\|preview\|daily]` | Filter to a specific dev channel (replaces deprecated `--dev-stream`) |
 | `--dev-spec <json>` / `BAKERY_DEV_SPEC` | Pin an exact dev version for dispatch builds |
@@ -239,6 +239,8 @@ gh run view <run-id> -R posit-dev/<repo> --log-failed
 | `--plan` | Print the bake plan and exit (build only) |
 | `--push` / `--no-push` | Push to registry after build |
 | `--strategy [bake\|build]` | `bake` = Docker Buildx parallel; `build` = sequential |
+
+Bare name/variant/OS filter values that are not an exact name (e.g. `^con`) still match as a regex but are deprecated and log a warning; migrate to `/^con/`.
 
 ## Template variables
 

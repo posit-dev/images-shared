@@ -18,6 +18,7 @@ from posit_bakery.config.dependencies import (
 from posit_bakery.config.image.dev_version.spec import DevBuildSpec
 from posit_bakery.log import init_logging
 from posit_bakery.settings import SETTINGS
+from posit_bakery.util import is_delimited_regex
 
 log = logging.getLogger(__name__)
 
@@ -41,8 +42,13 @@ def normalize_platform(image_platform: str | None) -> str:
     bakery-build-native.yml's ``$IMAGE_PLATFORM``) became ``linux/linux/arm64``
     and silently matched zero targets.
     """
-    platform = image_platform or SETTINGS.architecture
-    if len(platform) >= 2 and platform.startswith("/") and platform.endswith("/"):
+    if image_platform is None:
+        platform = SETTINGS.architecture
+    elif not image_platform:
+        raise typer.BadParameter("--image-platform must not be empty.")
+    else:
+        platform = image_platform
+    if is_delimited_regex(platform):
         raise typer.BadParameter(f"--image-platform must be an exact platform, not a regex: {platform}")
     if not platform.startswith("linux/"):
         platform = f"linux/{platform}"

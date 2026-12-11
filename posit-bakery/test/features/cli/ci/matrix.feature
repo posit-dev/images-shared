@@ -57,6 +57,15 @@ Feature: matrix
         Then The command succeeds
         * the matrix matches testdata ci/matrix/merge-multi-image/image_name_filter.json
 
+    Scenario: Filtering the CI matrix by exact image name excludes prefix-sharing images
+        Given I call bakery ci matrix
+        * in the merge-multi-image context
+        * with the arguments:
+            | test-alpha |
+        When I execute the command
+        Then The command succeeds
+        * the matrix matches testdata ci/matrix/merge-multi-image/image_name_filter.json
+
     Scenario: A version-dir change builds only that version
         Given I call bakery ci matrix
         * in a temp changeset context

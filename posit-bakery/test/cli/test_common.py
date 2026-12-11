@@ -503,7 +503,6 @@ class TestNormalizePlatform:
         monkeypatch.setattr("posit_bakery.cli.common.SETTINGS.architecture", "arm64")
         assert normalize_platform(None) == "linux/arm64"
 
-    def test_defaults_to_host_architecture_when_empty_string(self, monkeypatch):
-        """An empty string is falsy, so it also falls back to the host architecture."""
-        monkeypatch.setattr("posit_bakery.cli.common.SETTINGS.architecture", "amd64")
-        assert normalize_platform("") == "linux/amd64"
+    def test_rejects_empty_string(self):
+        with pytest.raises(typer.BadParameter):
+            normalize_platform("")

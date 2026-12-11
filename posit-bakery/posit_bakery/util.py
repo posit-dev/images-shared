@@ -19,7 +19,11 @@ _warned_filter_patterns: set[str] = set()
 
 def is_delimited_regex(pattern: str) -> bool:
     """Return True when ``pattern`` is a ``/regex/`` filter."""
-    return len(pattern) >= 2 and pattern.startswith("/") and pattern.endswith("/")
+    if len(pattern) < 2 or not pattern.startswith("/") or not pattern.endswith("/"):
+        return False
+    inner = pattern[:-1]
+    trailing_backslashes = len(inner) - len(inner.rstrip("\\"))
+    return trailing_backslashes % 2 == 0
 
 
 def compile_filter_regex(pattern: str, param_hint: str | None = None) -> re.Pattern:
@@ -29,7 +33,7 @@ def compile_filter_regex(pattern: str, param_hint: str | None = None) -> re.Patt
         raise BakeryFilterError(f"Empty regular expression '{pattern}' would match everything.", param_hint=param_hint)
     try:
         return re.compile(body)
-    except re.error as e:
+    except (re.error, OverflowError) as e:
         raise BakeryFilterError(f"Invalid regular expression '{pattern}': {e}", param_hint=param_hint) from e
 
 
@@ -43,13 +47,14 @@ def filter_matches(pattern: str, value: str, candidates: Iterable[str]) -> bool:
         return compile_filter_regex(pattern).search(value) is not None
     if pattern in candidates:
         return pattern == value
+    compiled = compile_filter_regex(pattern)
     if pattern not in _warned_filter_patterns:
         _warned_filter_patterns.add(pattern)
         log.warning(
             f"Filter '{pattern}' matched as a regular expression; this is deprecated. "
             f"Use an exact name or wrap a regular expression in slashes, e.g. '/{pattern}/'."
         )
-    return compile_filter_regex(pattern).search(value) is not None
+    return compiled.search(value) is not None
 
 
 def find_bin(context: Union[str, bytes, os.PathLike], bin_name: str, bin_env_var: str):
