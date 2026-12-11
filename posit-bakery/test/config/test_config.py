@@ -21,7 +21,7 @@ from posit_bakery.config.image.dev_version.spec import DevBuildSpec
 from posit_bakery.config.dependencies import PythonDependencyConstraint, RDependencyVersions
 from posit_bakery.config.image.posit_product.const import ReleaseChannelEnum
 from posit_bakery.const import DevVersionInclusionEnum, MatrixVersionInclusionEnum
-from posit_bakery.error import BakeryError
+from posit_bakery.error import BakeryError, BakeryFilterError
 from posit_bakery.targets.selection import select_targets
 from test.helpers import (
     yaml_file_testcases,
@@ -839,7 +839,7 @@ class TestBakeryConfig:
         config = BakeryConfig(
             yaml_file,
             BakerySettings(
-                filter=BakeryConfigFilter(image_name="^package-manager$", image_version="2025.04.2-8"),
+                filter=BakeryConfigFilter(image_name="package-manager", image_version="2025.04.2-8"),
             ),
         )
         assert config is not None
@@ -1978,6 +1978,14 @@ class TestBakeryConfig:
         config = BakeryConfig(complex_yaml, settings)
         assert len(select_targets(config, config.settings)) == 2
 
+        settings = BakerySettings(filter=BakeryConfigFilter(image_name="package-manager"))
+        config = BakeryConfig(complex_yaml, settings)
+        assert len(select_targets(config, config.settings)) == 8
+
+        settings = BakerySettings(filter=BakeryConfigFilter(image_name="/^package-manager-/"))
+        config = BakeryConfig(complex_yaml, settings)
+        assert len(select_targets(config, config.settings)) == 2
+
         settings = BakerySettings(filter=BakeryConfigFilter(image_name=r"^package-manager$"))
         config = BakeryConfig(complex_yaml, settings)
         assert len(select_targets(config, config.settings)) == 8
@@ -2017,6 +2025,50 @@ class TestBakeryConfig:
         settings = BakerySettings(filter=BakeryConfigFilter(image_platform=["linux/amd64", "linux/arm64"]))
         config = BakeryConfig(complex_yaml, settings)
         assert len(select_targets(config, config.settings)) == 10
+
+    def test_filter_variant_candidates_are_repo_wide(self, testdata_path):
+        config = BakeryConfig(testdata_path / "valid" / "complex.yaml")
+        # "std" is a variant of package-manager-init, so it is exact even for an image whose only match is longer.
+        for v in config.model.images[1].variants:
+            if v.name == "std":
+                v.name = "std-extra"
+        config.settings = BakerySettings(filter=BakeryConfigFilter(image_variant="std"))
+        targets = select_targets(config, config.settings)
+        assert targets and {t.image_name for t in targets} == {"package-manager-init"}
+
+    def test_filter_os_candidates_are_repo_wide(self, testdata_path):
+        config = BakeryConfig(testdata_path / "valid" / "complex.yaml")
+        # "Ubuntu 24.04" is an OS of package-manager-init, so it must not select package-manager's "Ubuntu 24.04 LTS".
+        for o in config.model.images[1].versions[0].os:
+            if o.name == "Ubuntu 24.04":
+                o.name = "Ubuntu 24.04 LTS"
+        config.settings = BakerySettings(filter=BakeryConfigFilter(image_os="Ubuntu 24.04"))
+        targets = select_targets(config, config.settings)
+        assert targets and all(t.image_os.name == "Ubuntu 24.04" for t in targets)
+
+    def test_filter_platform_rejects_regex(self):
+        with pytest.raises(BakeryFilterError, match="not a regex"):
+            BakeryConfigFilter(image_platform=["/amd64/"])
+
+    @pytest.mark.parametrize("field", ["image_name", "image_variant", "image_os"])
+    @pytest.mark.parametrize("pattern", ["/[/", "//"])
+    def test_filter_rejects_invalid_or_empty_regex(self, field, pattern):
+        with pytest.raises(BakeryFilterError):
+            BakeryConfigFilter(**{field: pattern})
+
+    def test_filter_variant_skips_images_without_variants(self, testdata_path):
+        config = BakeryConfig(testdata_path / "valid" / "complex.yaml")
+        config.model.images[1].variants = []
+        config.settings = BakerySettings(filter=BakeryConfigFilter(image_variant="/.*/"))
+        targets = select_targets(config, config.settings)
+        assert targets and config.model.images[1].name not in {t.image_name for t in targets}
+
+    def test_filter_platform_warns_when_unsupported(self, testdata_path, caplog):
+        config = BakeryConfig(testdata_path / "valid" / "complex.yaml")
+        config.settings = BakerySettings(filter=BakeryConfigFilter(image_platform=["amd64"]))
+        with caplog.at_level(logging.WARNING):
+            assert select_targets(config, config.settings) == []
+        assert "--image-platform 'amd64' is not supported by any image" in caplog.text
 
     def test_target_filtering_filter_multi(self, testdata_path):
         complex_yaml = testdata_path / "valid" / "complex.yaml"

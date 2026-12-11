@@ -2,11 +2,21 @@ import os
 from pathlib import Path
 from typing import Union, List
 
+import typer
 from jinja2 import TemplateError
 
 
 class BakeryError(Exception):
     """Base class for all Bakery exceptions"""
+
+    pass
+
+
+class BakeryFilterError(BakeryError, typer.BadParameter):
+    """Invalid CLI filter pattern.
+
+    Subclasses ``typer.BadParameter`` so the CLI reports a one-line usage error instead of a traceback.
+    """
 
     pass
 

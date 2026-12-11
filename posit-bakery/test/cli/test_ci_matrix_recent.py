@@ -142,3 +142,37 @@ def test_ci_matrix_reports_filtered_image_version(tmp_path, caplog):
     assert result.exit_code == 1
     assert "matches --image-version filter but is being skipped" in caplog.text
     assert "No matrix entries matched --image-version '1.0.0'" in caplog.text
+
+
+def test_ci_matrix_fails_when_image_name_matches_nothing(tmp_path, caplog):
+    _write_config(tmp_path)
+
+    with caplog.at_level(logging.ERROR):
+        result = runner.invoke(
+            app, ["ci", "matrix", "--context", str(tmp_path), "nope"], catch_exceptions=False, env=_ENV
+        )
+
+    assert result.exit_code == 1
+    assert "No matrix entries matched --image-name 'nope'" in caplog.text
+
+
+def test_ci_matrix_empty_changeset_with_filters_succeeds(tmp_path):
+    """Push CI passes the image name alongside --base-ref; an unrelated changeset is an empty matrix, not an error."""
+    _write_config(tmp_path)
+    changed = tmp_path / "changed-files.txt"
+    changed.write_text("app/2.0.0/Containerfile\n")
+
+    result, matrix = _matrix(tmp_path, "--image-version", "1.0.0", "--changed-files-from", str(changed), "app")
+
+    assert result.exit_code == 0
+    assert matrix == []
+
+
+def test_ci_matrix_invalid_regex_is_usage_error(tmp_path):
+    _write_config(tmp_path)
+
+    result = runner.invoke(app, ["ci", "matrix", "--context", str(tmp_path), "/[/"], env=_ENV)
+
+    assert result.exit_code == 2
+    assert "Invalid regular expression '/[/'" in result.output
+    assert "Traceback" not in result.output

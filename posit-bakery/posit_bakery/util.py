@@ -1,5 +1,7 @@
 import logging
 import os
+import re
+from collections.abc import Iterable
 from functools import cache
 from pathlib import Path
 from shutil import which
@@ -8,9 +10,46 @@ from typing import Union
 import git
 from requests_cache import CachedSession
 
-from posit_bakery.error import BakeryToolNotFoundError
+from posit_bakery.error import BakeryFilterError, BakeryToolNotFoundError
 
 log = logging.getLogger(__name__)
+
+_warned_filter_patterns: set[str] = set()
+
+
+def is_delimited_regex(pattern: str) -> bool:
+    """Return True when ``pattern`` is a ``/regex/`` filter."""
+    return len(pattern) >= 2 and pattern.startswith("/") and pattern.endswith("/")
+
+
+def compile_filter_regex(pattern: str, param_hint: str | None = None) -> re.Pattern:
+    """Compile a filter's regex, raising ``BakeryFilterError`` for an empty or invalid expression."""
+    body = pattern[1:-1] if is_delimited_regex(pattern) else pattern
+    if not body:
+        raise BakeryFilterError(f"Empty regular expression '{pattern}' would match everything.", param_hint=param_hint)
+    try:
+        return re.compile(body)
+    except re.error as e:
+        raise BakeryFilterError(f"Invalid regular expression '{pattern}': {e}", param_hint=param_hint) from e
+
+
+def filter_matches(pattern: str, value: str, candidates: Iterable[str]) -> bool:
+    """Match a CLI filter pattern against a value.
+
+    ``/regex/`` is searched as a regular expression. A bare pattern equal to one of ``candidates`` must equal
+    ``value``. Any other bare pattern falls back to a deprecated ``re.search``.
+    """
+    if is_delimited_regex(pattern):
+        return compile_filter_regex(pattern).search(value) is not None
+    if pattern in candidates:
+        return pattern == value
+    if pattern not in _warned_filter_patterns:
+        _warned_filter_patterns.add(pattern)
+        log.warning(
+            f"Filter '{pattern}' matched as a regular expression; this is deprecated. "
+            f"Use an exact name or wrap a regular expression in slashes, e.g. '/{pattern}/'."
+        )
+    return compile_filter_regex(pattern).search(value) is not None
 
 
 def find_bin(context: Union[str, bytes, os.PathLike], bin_name: str, bin_env_var: str):

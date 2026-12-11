@@ -11,6 +11,7 @@ from posit_bakery.config.settings import BakerySettings, BakeryConfigFilter
 from posit_bakery.targets.selection import select_targets
 from posit_bakery.config.image.posit_product.const import ReleaseChannelEnum
 from posit_bakery.const import DevVersionInclusionEnum, GetTagsOutputFormat, MatrixVersionInclusionEnum
+from posit_bakery.error import BakeryFilterError
 from posit_bakery.log import stderr_console, stdout_console
 from posit_bakery.util import auto_path
 
@@ -56,10 +57,14 @@ def _format_uid_output(targets: list) -> dict:
 @app.command()
 @with_verbosity_flags
 def tags(
-    image_name: Annotated[str | None, typer.Option(help="The image name to isolate tags to.")] = None,
+    image_name: Annotated[
+        str | None, typer.Option(help="Exact image name, or /regex/ for a regular expression, to isolate tags to.")
+    ] = None,
     image_version: Annotated[str | None, typer.Option(help="The image version to isolate tags to.")] = None,
-    image_variant: Annotated[str | None, typer.Option(help="The image variant to isolate tags to.")] = None,
-    image_os: Annotated[str | None, typer.Option(help="The image OS to isolate tags to.")] = None,
+    image_variant: Annotated[
+        str | None, typer.Option(help="Exact image variant name, or /regex/, to isolate tags to.")
+    ] = None,
+    image_os: Annotated[str | None, typer.Option(help="Exact image OS name, or /regex/, to isolate tags to.")] = None,
     dev_versions: Annotated[
         Optional[DevVersionInclusionEnum],
         typer.Option(
@@ -148,6 +153,8 @@ def tags(
 
         stdout_console.print(json.dumps(data, indent=2))
 
+    except BakeryFilterError:
+        raise
     except Exception:
         log.exception("Failed to load bakery config")
         raise typer.Exit(code=1)
