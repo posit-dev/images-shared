@@ -167,8 +167,8 @@ An Image represents a container image managed by the project. Each image has one
 | `subpath`<br/>*string*                                                                  | The subpath relative from the project root directory where the image's versions and templates are stored.                                 | `<name>`                                  | `my_image`, `my/image`                                                                                |
 | `extraRegistries`<br/>*[Registry](#registry) or [BaseRegistry](#baseregistry) array*    | Additional registries to push this image to in addition to the global `registries` in [bakery.yaml](#bakery-configuration).               | `[]`                                      | <pre>- host: docker.io<br/>  namespace: posit</pre>                                                   |
 | `overrideRegistries`<br/>*[Registry](#registry) or [BaseRegistry](#baseregistry) array* | If set, overrides the global `registries` in [bakery.yaml](#bakery-configuration) for this image with the given list of registries.       | `[]`                                      | <pre>- host: docker.io<br/>  namespace: posit</pre>                                                   |
-| `tagPatterns`<br/>*[TagPattern](#tagpattern) array*                                     | The list of tag patterns to apply to all versions of this image.                                                                          | [Default Tag Patterns](#default-patterns) | <pre>- patterns: ["{{ Version }}"]<br/>  only:<br/>    - "primaryOS"<br/>    - "primaryVariant"</pre> |
-| `extraTagPatterns`<br/>*[TagPattern](#tagpattern) array*                                | Tag patterns appended to `tagPatterns` for all versions of this image. Use this to add tags without restating the [Default Tag Patterns](#default-patterns). | `[]`                                      | See [Adding to the Defaults](#extra-tag-patterns)                                                     |
+| `tagPatterns`<br/>*[TagPattern](#tagpattern) array*                                     | The base tag patterns inherited by all versions of this image, unless a version, matrix or variant sets `overrideTagPatterns`.              | [Default Tag Patterns](#default-patterns) | <pre>- patterns: ["{{ Version }}"]<br/>  only:<br/>    - "primaryOS"<br/>    - "primaryVariant"</pre> |
+| `extraTagPatterns`<br/>*[TagPattern](#tagpattern) array*                                | Tag patterns appended to `tagPatterns` and inherited by all versions of this image, unless overridden. Use this to add tags without restating the [Default Tag Patterns](#default-patterns). | `[]`                                      | See [Adding to the Defaults](#extra-tag-patterns)                                                     |
 | `dependencyConstraints`<br/>*[DependencyConstraint](#dependencyConstraint) array*       | List of dependencies to install in the image. Versions are calculated from a [VersionConstraint](#versionconstraint)                       | `[]`                                      | <pre>- dependency: python<br/>  constraint:<br/>    latest: true<br/>    count:2</pre>                |
 | `variants`<br/>*[ImageVariant](#imagevariant) array*                                    | The list of variants for the image. Each variant should have its own `Containerfile`.                                                     | `[]`                                      | `- name: Minimal`                                                                                     |
 | `versions`<br/>*[ImageVersion](#imageversion) array*                                    | The list of versions for the image. Each version should have its own directory under the image's `subpath`. Cannot be used with `matrix`. | `[]`                                      | `- name: 2025.07.0`                                                                                   |
@@ -263,6 +263,8 @@ Each entry carries a `sourceType` discriminator that selects the resolution stra
 | `extraRegistries`<br/>*[Registry](#registry) or [BaseRegistry](#baseregistry) array*    | Additional registries to push this dev version to. Cannot be set alongside `overrideRegistries`.                                   | `[]`    |                                   |
 | `overrideRegistries`<br/>*[Registry](#registry) or [BaseRegistry](#baseregistry) array* | Replaces all inherited registries for this dev version. Cannot be set alongside `extraRegistries`.                                 | `[]`    |                                   |
 | `values`<br/>*map[string, string]*                                                       | Arbitrary key-value pairs passed to Jinja2 templates when rendering this dev version.                                               | `{}`    | `POSITRON_CHANNEL: dailies`       |
+| `extraTagPatterns`<br/>*[TagPattern](#tagpattern) array* | Tag patterns appended to the image's tag patterns for this development version. | `[]` | See [Tag Pattern Layering](#tag-pattern-layering) |
+| `overrideTagPatterns`<br/>*[TagPattern](#tagpattern) array* | Replaces the image's `tagPatterns` and `extraTagPatterns` for this development version. `extraTagPatterns` and `overrideTagPatterns` cannot both be non-empty. | `[]` | See [Tag Pattern Layering](#tag-pattern-layering) |
 
 #### `sourceType: stream` — Product Channel
 
@@ -337,9 +339,11 @@ own `Containerfile.<os>.<variant>`.
 | `extension`<br/>*string*             | The file extension for the `Containerfile` for this variant.                                                                                                         | `name` with special characters removed and lower-cased.               | `min`, `minimal`                                                                        |
 | `tagDisplayName`<br/>*string*        | The display name of the variant to be used in tags. This value is passed in as the `{{ Variant }}` variable in Jinja2 when rendering [TagPatterns](#tagpattern).     | `name` with disallowed tag characters changed to "-" and lower-cased. | `min`, `minimal`                                                                        |
 | `tagAliases`<br/>*string array*      | Additional variant names to render wherever `{{ Variant }}` is used. Aliases retain the variant's primary filtering behavior.                                    | `[]`                                                                  | <pre>- default</pre>                                                                     |
-| `tagPatterns`<br/>*TagPattern array* | The list of tag patterns to apply to all image targets of this image variant. These patterns are merged with those defined for the variant's parent [Image](#image). | `[]`                                                                  | <pre>- patterns: [minimal-"{{ Version }}"]<br/>  only:<br/>    - "primaryOS"<br/></pre> |
+| `tagPatterns`<br/>*TagPattern array* | Deprecated: use `extraTagPatterns`. Tag patterns appended to the inherited patterns for all image targets of this variant. Cannot both be non-empty with `overrideTagPatterns`. | `[]`                                                                  | <pre>- patterns: [minimal-"{{ Version }}"]<br/>  only:<br/>    - "primaryOS"<br/></pre> |
 | `options`<br/>*ToolOptions array*    | A list of options to pass to a supported tool when performing an action against this image variant.                                                                  | <pre>- tool: goss<br/>  wait: 0<br/>  command: sleep infinity</pre>   | <pre>- tool: goss<br/>  wait: 10<br/>  command: "my-custom command"</pre>               |
 | `toolLabels`<br/>*bool*              | Emit `co.posit.image.tools.*` labels for the image version's resolved dependencies. Set to `false` for variants that do not install those tools. | `true` | `false` |
+| `extraTagPatterns`<br/>*[TagPattern](#tagpattern) array* | Tag patterns appended to the inherited image and version patterns for all image targets of this variant. | `[]` | See [Tag Pattern Layering](#tag-pattern-layering) |
+| `overrideTagPatterns`<br/>*[TagPattern](#tagpattern) array* | Replaces all inherited image and version patterns (including a version's `overrideTagPatterns`) for all image targets of this variant. `extraTagPatterns` (or `tagPatterns`) and `overrideTagPatterns` cannot both be non-empty. | `[]` | See [Tag Pattern Layering](#tag-pattern-layering) |
 
 #### Common Image Variants
 
@@ -375,6 +379,8 @@ An ImageMatrix generates multiple image versions from combinations of dependency
 | `os`<br/>*[ImageVersionOS](#imageversionos) array*                                      | The list of operating systems supported by this matrix.                                                                                          | `[]`                                        | See [ImageVersionOS](#imageversionos)                 |
 | `extraRegistries`<br/>*[Registry](#registry) or [BaseRegistry](#baseregistry) array*    | Additional registries to push matrix images to.                                                                                                  | `[]`                                        |                                                       |
 | `overrideRegistries`<br/>*[Registry](#registry) or [BaseRegistry](#baseregistry) array* | Registries to use instead of global/image registries. Cannot be used with `extraRegistries`.                                                     | `[]`                                        |                                                       |
+| `extraTagPatterns`<br/>*[TagPattern](#tagpattern) array* | Tag patterns appended to the image's tag patterns for versions generated by `matrix` (not `devVersions`). | `[]` | See [Tag Pattern Layering](#tag-pattern-layering) |
+| `overrideTagPatterns`<br/>*[TagPattern](#tagpattern) array* | Replaces the image's `tagPatterns` and `extraTagPatterns` for versions generated by `matrix` (not `devVersions`). `extraTagPatterns` and `overrideTagPatterns` cannot both be non-empty. | `[]` | See [Tag Pattern Layering](#tag-pattern-layering) |
 
 At least one of `dependencyConstraints`, `dependencies`, or `values` must be defined.
 
@@ -485,6 +491,8 @@ An ImageVersion represents a specific version of an image. Each version should b
 | `latest`<br/>*bool*                                                                     | Indicates if this is the latest version of the image. Only one version should be marked as latest.                                                                                                                                                                   | `false`                                                                                                                         | `true`                                                                         |
 | `os`<br/>*[ImageVersionOS](#imageversionos) array*                                      | The list of operating systems supported by this image version. Each operating system should have its own `Containerfile.<os>. <variant>`.                                                                                                                            | If another image was previously marked as `latest`, `bakery create version` will copy its `os` list by default. Otherwise `[]`. | <pre>- name: Ubuntu 24.04</pre>                                                |
 | `values`<br/>*map[string, string]*                                                      | A map of custom values to pass to Jinja2 templates when rendering this image version.                                                                                                                                                                                | `{}`                                                                                                                            | <pre>key: value<br/>another_key: another_value</pre>                           |
+| `extraTagPatterns`<br/>*[TagPattern](#tagpattern) array* | Tag patterns appended to the image's tag patterns for this version. | `[]` | See [Tag Pattern Layering](#tag-pattern-layering) |
+| `overrideTagPatterns`<br/>*[TagPattern](#tagpattern) array* | Replaces the image's `tagPatterns` and `extraTagPatterns` for this version. `extraTagPatterns` and `overrideTagPatterns` cannot both be non-empty. | `[]` | See [Tag Pattern Layering](#tag-pattern-layering) |
 
 #### Example Image Version
 
@@ -602,7 +610,7 @@ In addition to the default Jinja2 filter functions, the following custom filters
 
 #### Default Patterns
 
-If an [Image](#image) does not set `tagPatterns`, Bakery uses default tag patterns. Images with a `matrix` use matrix-specific defaults. [ImageVariant](#imagevariant) `tagPatterns` are appended to the image's configured or default patterns.
+If an [Image](#image) does not set `tagPatterns`, Bakery uses default tag patterns. Images with a `matrix` use matrix-specific defaults. See [Tag Pattern Layering](#tag-pattern-layering) for version-, matrix- and variant-level settings.
 
 ##### Adding to the Defaults {#extra-tag-patterns}
 
@@ -613,6 +621,36 @@ extraTagPatterns:
   - patterns: ["{{ Version | regexReplace('[.]pro[0-9]+$', '') }}-{{ OS }}"]
     only:
       - "primaryVariant"
+```
+
+##### Tag Pattern Layering {#tag-pattern-layering}
+
+Tag patterns follow the same layout as registries: the [Image](#image) sets the base `tagPatterns` (like the global `registries`), and each lower level can append with `extraTagPatterns` or replace with `overrideTagPatterns`. `extraTagPatterns` and `overrideTagPatterns` cannot both be non-empty at a level. An empty `overrideTagPatterns` is treated as unset.
+
+| Level | `tagPatterns` | `extraTagPatterns` | `overrideTagPatterns` |
+|---|---|---|---|
+| [Image](#image) | Base list; defaults to the [defaults](#default-patterns) | Appended to `tagPatterns` | n/a |
+| [ImageVersion](#imageversion), [ImageDevelopmentVersion](#imagedevelopmentversion), [ImageMatrix](#imagematrix) | n/a | Appended to the image's patterns | Replaces the image's `tagPatterns` and `extraTagPatterns` |
+| [ImageVariant](#imagevariant) | Deprecated alias of `extraTagPatterns` | Appended to the version's resolved patterns | Replaces everything above, including a version override |
+
+Bakery then removes duplicates and applies the `only` filters.
+
+Matrix options apply only to versions generated by `matrix`, not to `devVersions`. When several dev channels resolve to the same version, they collapse into a single build, so those `devVersions` must resolve to the same tag patterns or loading fails; give them the same `extraTagPatterns`/`overrideTagPatterns`.
+
+For example, to add a tag only to development builds:
+
+```yaml
+devVersions:
+  - sourceType: stream
+    product: workbench
+    channel: daily
+    os:
+      - name: Ubuntu 24.04
+        primary: true
+    extraTagPatterns:
+      - patterns: ["{{ Version | regexReplace('[.]pro[0-9]+$', '') }}-{{ OS }}"]
+        only:
+          - "primaryVariant"
 ```
 
 ##### Default Pattern List

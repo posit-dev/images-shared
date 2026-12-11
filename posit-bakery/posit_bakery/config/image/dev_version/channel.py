@@ -175,6 +175,8 @@ class ImageDevelopmentVersionFromProductChannel(BaseImageDevelopmentVersion):
             parent=self.parent,
             extraRegistries=self.extraRegistries,
             overrideRegistries=self.overrideRegistries,
+            extraTagPatterns=self.extraTagPatterns,
+            overrideTagPatterns=self.overrideTagPatterns,
             os=resolved_os,
             values=self.values,
             latest=False,

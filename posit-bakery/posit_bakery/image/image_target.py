@@ -430,10 +430,14 @@ class ImageTarget(BaseModel):
     @property
     def tag_patterns(self) -> list[TagPattern]:
         """Ensure tag patterns are unique."""
-        image = self.image_version.parent
-        patterns = [*image.tagPatterns, *image.extraTagPatterns]
-        if self.image_variant:
-            patterns.extend(self.image_variant.tagPatterns)
+        variant = self.image_variant
+        if variant and variant.overrideTagPatterns:
+            patterns = list(variant.overrideTagPatterns)
+        else:
+            patterns = self.image_version.all_tag_patterns
+            if variant:
+                # Variant tagPatterns is a deprecated alias of extraTagPatterns.
+                patterns.extend([*variant.tagPatterns, *variant.extraTagPatterns])
         unique_patterns = list(set(patterns))
 
         filtered_patterns = []
@@ -550,14 +554,24 @@ class ImageTarget(BaseModel):
                     f"Build metadata for '{self.uid}' matched platform '{platform}' but produced no "
                     f"{'digest-only ' if digest_only else ''}reference; trying older metadata."
                 )
+
+        tags = self.tags
+        if not tags:
+            raise BakeryError(
+                f"Image target '{self.uid}' has no tags and no usable build metadata reference for platform "
+                f"'{platform}'. Check the effective tag patterns (and their 'only' filters) for this image, "
+                "version and variant; none of them produced a tag."
+            )
+
+        if self.build_metadata:
             # Visible by default: substituting a mutable tag for an exact digest changes
             # which artifact downstream consumers act on (e.g. a security scan).
             log.warning(
                 f"No usable build metadata reference for '{self.uid}' on platform '{platform}'; "
-                f"falling back to tag '{self.tags[0]}'."
+                f"falling back to tag '{tags[0]}'."
             )
 
-        return str(self.tags[0])
+        return str(tags[0])
 
     def build_metadata_for_platform(self, platform: str) -> BuildMetadata | None:
         """Returns the most recent build metadata matching ``platform``, if any.

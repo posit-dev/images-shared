@@ -316,6 +316,35 @@ class TestImageDevelopmentVersionFromProductChannel:
         assert image_version.metadata.get("release_channel") == ReleaseChannelEnum.DAILY
         assert "release_stream" not in image_version.metadata
 
+    def test_as_image_version_passes_tag_patterns(self, patch_requests_get):
+        """Dev version extraTagPatterns and overrideTagPatterns are copied onto the resolved ImageVersion."""
+        mock_parent = MagicMock(spec=Image)
+        mock_parent.path = Path("/tmp/path")
+        mock_parent.resolve_dependency_versions.return_value = []
+        kwargs = dict(sourceType="stream", product="package-manager", channel="daily", os=[{"name": "Ubuntu 24.04"}])
+        extra = ImageDevelopmentVersionFromProductChannel(
+            **kwargs, extraTagPatterns=[{"patterns": ["{{ Version }}-dev"]}]
+        )
+        override = ImageDevelopmentVersionFromProductChannel(
+            **kwargs, overrideTagPatterns=[{"patterns": ["{{ Version }}"]}]
+        )
+        extra.parent = override.parent = mock_parent
+        assert [p.patterns for p in extra.as_image_version().extraTagPatterns] == [["{{ Version }}-dev"]]
+        assert [p.patterns for p in override.as_image_version().overrideTagPatterns] == [["{{ Version }}"]]
+
+    def test_extra_and_override_tag_patterns_exclusive(self, patch_requests_get):
+        """extraTagPatterns and overrideTagPatterns cannot both be set on a dev version."""
+        patterns = [{"patterns": ["{{ Version }}"]}]
+        with pytest.raises(ValidationError, match="overrideTagPatterns"):
+            ImageDevelopmentVersionFromProductChannel(
+                sourceType="stream",
+                product="package-manager",
+                channel="daily",
+                os=[{"name": "Ubuntu 24.04"}],
+                extraTagPatterns=patterns,
+                overrideTagPatterns=patterns,
+            )
+
     def test_get_release_channel(self, patch_requests_get):
         """Test that get_release_channel returns the configured channel."""
         dev_version = ImageDevelopmentVersionFromProductChannel(

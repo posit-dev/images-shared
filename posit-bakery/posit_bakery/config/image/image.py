@@ -31,6 +31,9 @@ def _collapse_dev_channel(existing: ImageVersion, incoming: ImageVersion) -> Non
     channel as the canonical identity (UID), and floats a {{ Channel }} tag only for
     channels whose head is at this version, so ``channel_latest`` is the union of the
     merged channels' heads.
+
+    :raises ValueError: If the two entries resolve to different tag patterns, since the collapsed build
+        carries a single tag pattern set.
     """
     from posit_bakery.config.image.posit_product.const import RELEASE_CHANNEL_PRECEDENCE, ReleaseChannelEnum
 
@@ -55,6 +58,18 @@ def _collapse_dev_channel(existing: ImageVersion, incoming: ImageVersion) -> Non
             return {_channel_value(c) for c in channels}
         channel = md.get("release_channel")
         return {_channel_value(channel)} if channel is not None else set()
+
+    def _tag_keys(v: ImageVersion) -> set[tuple[frozenset, frozenset]]:
+        # Order inside patterns/only does not change the rendered tags, so ignore it.
+        return {(frozenset(p.patterns), frozenset(p.only)) for p in v.all_tag_patterns}
+
+    if _tag_keys(existing) != _tag_keys(incoming):
+        channels = sorted(_all_channels(existing.metadata) | _all_channels(incoming.metadata))
+        entries = f"Dev channels {channels}" if channels else "Development version entries"
+        raise ValueError(
+            f"{entries} of image version '{existing.name}' resolve to the same build but have different tag "
+            "patterns. Give those devVersions the same extraTagPatterns/overrideTagPatterns."
+        )
 
     heads = _head_channels(existing.metadata) | _head_channels(incoming.metadata)
     all_channels = _all_channels(existing.metadata) | _all_channels(incoming.metadata)
@@ -368,6 +383,11 @@ class Image(BakeryPathMixin, BakeryYAMLModel):
                     all_registries.append(registry)
 
         return all_registries
+
+    @property
+    def all_tag_patterns(self) -> list[TagPattern]:
+        """Returns this image's tagPatterns (or the defaults) followed by its extraTagPatterns."""
+        return list(dict.fromkeys([*self.tagPatterns, *self.extraTagPatterns]))
 
     def resolve_dependency_versions(self) -> list[DependencyVersions]:
         """Resolves the dependency versions for this image.

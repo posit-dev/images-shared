@@ -105,6 +105,16 @@ class TestValidation:
                 overrideRegistries=[{"host": "docker.io", "namespace": "posit"}],
             )
 
+    def test_extra_and_override_tag_patterns_mutually_exclusive(self):
+        patterns = [{"patterns": ["{{ Version }}"]}]
+        with pytest.raises(ValidationError, match="overrideTagPatterns"):
+            ImageDevelopmentVersionFromDependency(
+                dependency="positron",
+                os=[_UBUNTU_24_OS],
+                extraTagPatterns=patterns,
+                overrideTagPatterns=patterns,
+            )
+
     def test_max_one_primary_os(self):
         with pytest.raises(
             ValidationError,
@@ -293,6 +303,19 @@ class TestAsImageVersion:
         )
         iv = dev.as_image_version()
         assert iv.values == {"POSITRON_CHANNEL": "dailies"}
+
+    def test_tag_patterns_passthrough(self, patch_requests_get):
+        """extraTagPatterns and overrideTagPatterns set on the dev version reach the ImageVersion."""
+        for field in ("extraTagPatterns", "overrideTagPatterns"):
+            dev = ImageDevelopmentVersionFromDependency(
+                parent=_mock_parent(),
+                dependency="positron",
+                prerelease=True,
+                os=[_UBUNTU_24_OS],
+                **{field: [{"patterns": ["{{ Version }}"]}]},
+            )
+            iv = dev.as_image_version()
+            assert [p.patterns for p in getattr(iv, field)] == [["{{ Version }}"]]
 
     def test_no_release_channel_in_metadata_when_channel_absent(self, patch_requests_get):
         """When channel is not set, release_channel is absent from metadata."""
