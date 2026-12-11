@@ -71,7 +71,9 @@ class TagPattern(BakeryYAMLModel):
             # Ensure tag is safe for use.
             tag = re.sub(REGEX_IMAGE_TAG_SUFFIX_ALLOWED_CHARACTERS_PATTERN, "-", tag)
 
-            rendered_tags.append(tag)
+            # An empty suffix would become a bare repository reference (implicit :latest).
+            if tag:
+                rendered_tags.append(tag)
 
         return rendered_tags
 
