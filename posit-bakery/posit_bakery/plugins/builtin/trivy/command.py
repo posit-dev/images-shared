@@ -123,6 +123,41 @@ class TrivyCommand(BaseModel):
         return self
 
     @property
+    def json_results_file(self) -> Path:
+        """Trivy's native JSON report: the only output with structured package and fix versions."""
+        return self.results_file.with_suffix(".json")
+
+    @property
+    def convert_command(self) -> list[str]:
+        """Render `results_file` (SARIF) from the JSON report without rescanning."""
+        return [
+            self.trivy_bin,
+            "convert",
+            "--format",
+            "sarif",
+            "--output",
+            str(self.results_file),
+            str(self.json_results_file),
+        ]
+
+    @property
+    def cyclonedx_results_file(self) -> Path:
+        return self.results_file.with_suffix(".cdx.json")
+
+    @property
+    def cyclonedx_convert_command(self) -> list[str]:
+        """Render `cyclonedx_results_file` from the JSON report without rescanning."""
+        return [
+            self.trivy_bin,
+            "convert",
+            "--format",
+            "cyclonedx",
+            "--output",
+            str(self.cyclonedx_results_file),
+            str(self.json_results_file),
+        ]
+
+    @property
     def resolved_failure_severity(self) -> list[str] | None:
         """Resolve the failure-severity threshold used by TrivySuite to compute breach status.
 
@@ -139,7 +174,7 @@ class TrivyCommand(BaseModel):
     @computed_field
     @property
     def command(self) -> list[str]:
-        cmd = [self.trivy_bin, "image", "--format", "sarif", "--output", str(self.results_file)]
+        cmd = [self.trivy_bin, "image", "--format", "json", "--output", str(self.json_results_file)]
 
         # CLI-passthrough options win over bakery.yaml tool_options per field: CI feeds these
         # from workflow inputs/secrets, bakery.yaml never should override an explicit CLI value.

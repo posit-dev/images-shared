@@ -208,6 +208,23 @@ class TestTrivySuiteRun:
 
         assert not stale_file.exists()
 
+    @pytest.mark.parametrize("results_payload", [SCAN_RESULT, None])
+    def test_sarif_converted_from_json_only_when_scan_wrote_it(self, get_tmpconfig, results_payload):
+        tmpconfig = get_tmpconfig("basic")
+        stub = MagicMock(side_effect=trivy_stub(0, results_payload))
+        suite = TrivySuite(tmpconfig.base_path, select_targets(tmpconfig, tmpconfig.settings))
+        with patch(f"{SUITE_LOGGER}.subprocess.run", stub):
+            suite.run()
+
+        calls = [c.args[0] for c in stub.call_args_list]
+        expected = []
+        for command in suite.trivy_commands:
+            expected.append(command.command)
+            if results_payload is not None:
+                expected.append(command.convert_command)
+                expected.append(command.cyclonedx_convert_command)
+        assert calls == expected
+
     def test_mixed_batch_returns_error_group_with_matching_exit_codes(self, get_tmpconfig):
         """A batch mixing a severity-breach target and a general-error target returns a
         BakeryToolRuntimeErrorGroup containing exactly those two errors, each carrying its
@@ -226,7 +243,7 @@ class TestTrivySuiteRun:
 
         def _run(cmd, *_args, **_kwargs):
             results_file = Path(cmd[cmd.index("--output") + 1])
-            returncode, results_payload = outcomes[results_file.stem]
+            returncode, results_payload = outcomes[results_file.stem.removesuffix(".cdx")]
             return trivy_stub(returncode, results_payload)(cmd, *_args, **_kwargs)
 
         with patch(f"{SUITE_LOGGER}.subprocess.run", side_effect=_run):

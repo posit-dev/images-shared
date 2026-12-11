@@ -85,7 +85,7 @@ Order (applied identically to the weekly Sunday window and the daily window): `i
 
 ## `bakery-build-native.yml`
 
-Builds, tests, and pushes images on native hardware. Each `{image, version, platform}` combination builds on its own runner and pushes to a temporary GHCR registry. A `merge` job then combines them into multi-platform manifests using `bakery ci publish` (the `bakery ci merge` alias still works), and a `readme` job pushes Docker Hub READMEs after a successful push. A `summary` job always runs last -- even if a build or the merge failed -- and merges every job's `--summary` artifact into one report on the run's Summary page.
+Builds, tests, and pushes images on native hardware. Each `{image, version, platform}` combination builds on its own runner and pushes to a temporary GHCR registry. A `merge` job then combines them into multi-platform manifests using `bakery ci publish` (the `bakery ci merge` alias still works), and a `readme` job pushes Docker Hub READMEs after a successful push. A `summary` job always runs last -- even if a build or the merge failed -- and merges every job's `--summary` artifact into one report on the run's Summary page. When the `upload-vulnerability-report` input is `true`, each build job also runs `bakery ci vulnerability-report` after the scans and uploads a sanitized `<uid>.sarif` file (one run each for Trivy and Wiz, vulnerability results only) as a `*-vulnerabilities` artifact with 14-day retention. A failed upload does not block publishing. The command also writes CycloneDX files (`<uid>.wiz.cdx.json`, `<uid>.trivy.cdx.json`), but the workflows do not upload them. Artifacts in a public repository are visible to anyone signed in to GitHub.
 
 ### Inputs
 
@@ -100,6 +100,7 @@ Builds, tests, and pushes images on native hardware. Each `{image, version, plat
 | `dev-channel` | No | `""` | Filter dev versions to a specific release channel (e.g., `daily`, `preview`). |
 | `dev-stream` | No | `""` | Deprecated: use `dev-channel` instead. |
 | `push` | No | `false` | Push merged manifests to Docker Hub, GHCR, and Amazon Elastic Container Registry (ECR). |
+| `upload-vulnerability-report` | No | `false` | Upload a sanitized SARIF file of the Trivy and Wiz scan results for each build. Does not change scan behavior. |
 | `retry` | No | `1` | Retry count for a failed build. |
 | `cache` | No | `true` | Use the GHCR registry-backed buildx cache. |
 | `refresh-cache` | No | `false` | Build every layer with `--no-cache` but still write fresh layers to the cache registry. See [Cache refresh](#cache-refresh). |
@@ -277,6 +278,8 @@ Fork-safe variant for pull requests. Inherits only `GITHUB_TOKEN`, never pushes,
 | `context` | No | `.` | Path to the bakery context. |
 | `dev-versions` | No | `exclude` | Dev version filter (`include`, `exclude`, `only`). |
 | `matrix-versions` | No | `exclude` | Matrix version filter (`include`, `exclude`, `only`). |
+| `trivy-scan` | No | `false` | Scan built images with Trivy and upload a sanitized `<uid>.sarif` file as a `*-vulnerabilities` artifact (3-day retention). |
+| `trivy-fail-on-severity` | No | `""` | Comma-separated severities (e.g. `CRITICAL,HIGH`) that fail the build. Empty means audit-only. |
 | `retry` | No | `1` | Retry count for a failed build. |
 | `cache` | No | `true` | Use registry caching (disabled automatically on fork PRs). |
 | `amd64-builder` | No | `ubuntu-latest-amd64-4-core` | Runner label for amd64 builds. |

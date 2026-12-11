@@ -9,7 +9,7 @@ from typing import Annotated, Optional
 import typer
 from pydantic import ValidationError
 
-from posit_bakery.cli.common import with_verbosity_flags, parse_dev_spec
+from posit_bakery.cli.common import normalize_platform, with_verbosity_flags, parse_dev_spec
 from posit_bakery.config import BakeryConfig
 from posit_bakery.config.changeset import classify_changes, classify_bakery_yaml_diff, ImageChangeSet, MatrixSelection
 from posit_bakery.config.image.posit_product.const import ReleaseChannelEnum
@@ -22,6 +22,12 @@ from posit_bakery.image import BuildSummary
 from posit_bakery.log import stderr_console, stdout_console
 from posit_bakery.registry_management.dockerhub.readme import find_oversized_readmes, push_readmes
 from posit_bakery.util import auto_path
+from posit_bakery.vulnerability_report import (
+    OUTCOME_VALUES,
+    TOOLS,
+    VulnerabilityReportError,
+    write_vulnerability_artifacts,
+)
 
 app = typer.Typer(no_args_is_help=True)
 log = logging.getLogger(__name__)
@@ -698,3 +704,58 @@ def summary(
             stderr_console.print(f"⚠️  Skipping unreadable summary file '{f}': {e}")
     combined = BuildSummary.merge(summaries)
     output.write_text(combined.to_markdown(disclaimer=disclaimer))
+
+
+def _parse_scan_outcomes(values: list[str]) -> dict[str, str]:
+    outcomes = {}
+    for value in values:
+        tool, _, outcome = value.partition("=")
+        if tool not in TOOLS or outcome not in OUTCOME_VALUES:
+            raise typer.BadParameter(
+                f"expected TOOL=OUTCOME with TOOL in {sorted(TOOLS)} and OUTCOME in {sorted(OUTCOME_VALUES)}"
+            )
+        outcomes[tool] = outcome
+    return outcomes
+
+
+@app.command(name="vulnerability-report")
+@with_verbosity_flags
+def vulnerability_report(
+    metadata_file: Annotated[Path, typer.Argument(help="Path to the build metadata JSON file for one platform build.")],
+    output_dir: Annotated[
+        Path, typer.Option("--output-dir", help="Directory to write `<uid>.sarif` and the CycloneDX files to.")
+    ],
+    context: Annotated[
+        Path, typer.Option(help="The root path to use. Scan results are read from `<context>/results`.")
+    ] = auto_path(),
+    scan_outcome: Annotated[
+        Optional[list[str]],
+        typer.Option(
+            "--scan-outcome",
+            help="Outcome of a scanner step as TOOL=OUTCOME (repeatable). Tools: trivy, wizcli. "
+            "Outcomes: success, failure, skipped, cancelled. Omitted tools are reported as skipped.",
+        ),
+    ] = None,
+    image_platform: Annotated[
+        str | None, typer.Option(help="Build platform to use when metadata does not specify one (e.g. linux/amd64).")
+    ] = None,
+    wiz_version: Annotated[
+        str | None, typer.Option(help="Wiz CLI version to record in the SARIF; wizcli omits it from its own output.")
+    ] = None,
+) -> None:
+    """Write SARIF and CycloneDX vulnerability files from Trivy and Wiz scan results."""
+    outcomes = _parse_scan_outcomes(scan_outcome or [])
+    try:
+        warnings = write_vulnerability_artifacts(
+            metadata_file,
+            context / "results",
+            outcomes,
+            output_dir,
+            fallback_platform=normalize_platform(image_platform) if image_platform else None,
+            wiz_version=wiz_version,
+        )
+    except VulnerabilityReportError as e:
+        stderr_console.print(f"❌ {e}")
+        raise typer.Exit(1)
+    for w in warnings:
+        stderr_console.print(f"⚠️  {w}")

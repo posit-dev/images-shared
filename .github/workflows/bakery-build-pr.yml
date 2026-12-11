@@ -56,7 +56,7 @@ on:
         required: false
         type: string
       trivy-scan:
-        description: "Scan built images with trivy and upload SARIF results [default: false]"
+        description: "Scan built images with trivy and upload a sanitized SARIF file [default: false]"
         default: false
         required: false
         type: boolean
@@ -293,6 +293,7 @@ jobs:
           BAKERY_CONTEXT: ${{ inputs.context }}
           CACHE_REGISTRY: ${{ inputs.cache-registry || format('ghcr.io/{0}', github.repository_owner) }}
           CACHE: ${{ inputs.cache }}
+          TRIVY_SCAN: ${{ inputs.trivy-scan }}
           NORMALIZED_PLATFORM: ${{ steps.normalize-platform.outputs.platform }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -305,6 +306,10 @@ jobs:
           if [ "$IS_FORK" != "true" ] && [ "$CACHE" = "true" ]; then
             CACHE_FLAGS=(--cache-registry "$CACHE_REGISTRY")
           fi
+          METADATA_FLAGS=()
+          if [ "$TRIVY_SCAN" = "true" ]; then
+            METADATA_FLAGS=(--metadata-file "./${IMAGE_NAME}-${IMAGE_VERSION}-${NORMALIZED_PLATFORM}-metadata.json")
+          fi
           bakery build \
             --strategy build --pull --load \
             --retry "$RETRY" \
@@ -314,6 +319,7 @@ jobs:
             --dev-versions "$DEV_VERSIONS" \
             --matrix-versions "$MATRIX_VERSIONS" \
             "${CACHE_FLAGS[@]}" \
+            "${METADATA_FLAGS[@]}" \
             --context "$BAKERY_CONTEXT" \
             --summary --summary-format json \
             > "./${IMAGE_NAME}-${IMAGE_VERSION}-${NORMALIZED_PLATFORM}-summary.json"
@@ -366,6 +372,7 @@ jobs:
       # Images were loaded into the local daemon by Build, so trivy can read them.
       # Audit-only unless trivy-fail-on-severity is set.
       - name: Scan with trivy
+        id: trivy-scan
         if: ${{ inputs.trivy-scan }}
         env:
           IMAGE_NAME: ${{ matrix.img.image }}
@@ -392,15 +399,35 @@ jobs:
             "${FAIL_FLAGS[@]}" \
             --context "$BAKERY_CONTEXT"
 
-      - name: Upload trivy results
-        if: ${{ always() && inputs.trivy-scan }}
+      - name: Build vulnerability report
+        id: vulnerability-report
+        continue-on-error: true
+        if: ${{ !cancelled() && steps.trivy-scan.outcome != 'skipped' }}
+        env:
+          IMAGE_NAME: ${{ matrix.img.image }}
+          IMAGE_VERSION: ${{ matrix.img.version }}
+          IMAGE_PLATFORM: ${{ matrix.img.platform }}
+          NORMALIZED_PLATFORM: ${{ steps.normalize-platform.outputs.platform }}
+          BAKERY_CONTEXT: ${{ inputs.context }}
+          TRIVY_OUTCOME: ${{ steps.trivy-scan.outcome }}
+        run: |
+          bakery ci vulnerability-report \
+            "./${IMAGE_NAME}-${IMAGE_VERSION}-${NORMALIZED_PLATFORM}-metadata.json" \
+            --context "$BAKERY_CONTEXT" \
+            --image-platform "$IMAGE_PLATFORM" \
+            --scan-outcome "trivy=$TRIVY_OUTCOME" \
+            --output-dir "./${IMAGE_NAME}-${IMAGE_VERSION}-${NORMALIZED_PLATFORM}-vulnerabilities"
+
+      - name: Upload Vulnerability Report
+        continue-on-error: true  # audit-only; an upload failure must not block publishing
+        if: ${{ !cancelled() && steps.vulnerability-report.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: "${{ steps.artifact-scope.outputs.hash }}-${{ matrix.img.image }}-${{ matrix.img.version }}-${{ steps.normalize-platform.outputs.platform }}-trivy"
-          path: "${{ inputs.context }}/results/trivy"
-          if-no-files-found: ignore
-          retention-days: 3
+          name: "${{ steps.artifact-scope.outputs.hash }}-${{ matrix.img.image }}-${{ matrix.img.version }}-${{ steps.normalize-platform.outputs.platform }}-vulnerabilities"
+          path: "./${{ matrix.img.image }}-${{ matrix.img.version }}-${{ steps.normalize-platform.outputs.platform }}-vulnerabilities/*.sarif"
+          if-no-files-found: error
           overwrite: 'true'
+          retention-days: 3
 
   build-test-result:
     name: Build/Test result

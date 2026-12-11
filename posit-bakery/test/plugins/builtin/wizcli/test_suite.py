@@ -1,3 +1,4 @@
+import json
 import logging
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -70,8 +71,10 @@ class TestWizCLISuiteRun:
     def test_exit_zero_with_report_passes(self, get_tmpconfig, caplog):
         """Exit 0 plus a parseable results file is a pass with a real report per target."""
         tmpconfig = get_tmpconfig("basic")
+        data = json.loads(SCAN_RESULT)
+        data["status"]["verdict"] = "WARN_BY_POLICY"
         with caplog.at_level(logging.INFO, logger=SUITE_LOGGER):
-            collection, errors = run_suite(tmpconfig, returncode=0, results_payload=SCAN_RESULT)
+            collection, errors = run_suite(tmpconfig, returncode=0, results_payload=json.dumps(data))
 
         assert errors is None
         recorded = entries(collection)
@@ -189,6 +192,7 @@ class TestWizCLISuiteRun:
         assert set(recorded) == {target.uid for target in select_targets(tmpconfig, tmpconfig.settings)}
         for report in recorded.values():
             assert isinstance(report, WizScanReport)
+            assert report.status_verdict == "FAILED_BY_POLICY"
 
         errs = error_list(errors)
         assert len(errs) == len(select_targets(tmpconfig, tmpconfig.settings))

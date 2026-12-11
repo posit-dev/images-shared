@@ -189,6 +189,16 @@ class WizCLICommand(BaseModel):
 
         # Output file
         cmd.extend(["--json-output-file", str(self.results_file)])
+        # Standard-format outputs sit next to the JSON: <uid>.sarif and <uid>.cdx.json.
+        cmd.extend(["--sarif-output-file", str(self.results_file.with_suffix(".sarif"))])
+        cmd.extend(
+            [
+                "--sbom-format",
+                "cyclonedx-json",
+                "--sbom-output-file",
+                str(self.results_file.with_suffix(".cdx.json")),
+            ]
+        )
 
         # Dockerfile
         cmd.extend(["--dockerfile", str(self.image_target.containerfile)])
