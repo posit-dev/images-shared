@@ -571,16 +571,11 @@ class TestImageMatrix:
         assert latest.values["pro_drivers_version"] == "2025.07.0"
 
     def test_to_image_versions_passes_tag_patterns(self):
-        """Matrix tagPatterns and extraTagPatterns are copied onto each generated ImageVersion."""
-        matrix = ImageMatrix(
-            values={"flavor": ["alpha", "beta"]},
-            tagPatterns=[{"patterns": ["{{ Version }}"]}],
-            extraTagPatterns=[{"patterns": ["{{ Version }}-extra"]}],
-        )
-
-        for iv in matrix.to_image_versions():
-            assert [p.patterns for p in iv.tagPatterns] == [["{{ Version }}"]]
-            assert [p.patterns for p in iv.extraTagPatterns] == [["{{ Version }}-extra"]]
+        """Matrix extraTagPatterns and overrideTagPatterns are copied onto each generated ImageVersion."""
+        for field in ("extraTagPatterns", "overrideTagPatterns"):
+            matrix = ImageMatrix(values={"flavor": ["alpha", "beta"]}, **{field: [{"patterns": ["{{ Version }}"]}]})
+            for iv in matrix.to_image_versions():
+                assert [p.patterns for p in getattr(iv, field)] == [["{{ Version }}"]]
 
     def test_to_image_versions_no_latest_when_combination_is_none(self):
         """When latest_combination returns None, no ImageVersion is marked latest."""

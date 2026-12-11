@@ -123,13 +123,16 @@ class ImageVersion(BakeryPathMixin, BakeryYAMLModel):
         str | None,
         Field(default=None, description="Target build stage for the Docker --target flag."),
     ]
-    tagPatterns: Annotated[
-        list[TagPattern] | None,
-        Field(default=None, description="Tag patterns to use in place of the image's tagPatterns for this version."),
-    ]
     extraTagPatterns: Annotated[
         list[TagPattern],
-        Field(default_factory=list, description="Tag patterns appended to the inherited patterns for this version."),
+        Field(default_factory=list, description="Tag patterns appended to the image's tag patterns for this version."),
+    ]
+    overrideTagPatterns: Annotated[
+        list[TagPattern],
+        Field(
+            default_factory=list,
+            description="Tag patterns to use in place of the image's tagPatterns and extraTagPatterns for this version.",
+        ),
     ]
     metadata: Annotated[
         dict[str, Any],
@@ -359,6 +362,11 @@ class ImageVersion(BakeryPathMixin, BakeryYAMLModel):
             raise ValueError(
                 f"Only one of 'extraRegistries' or 'overrideRegistries' can be defined for image version '{self.name}'."
             )
+        if self.extraTagPatterns and self.overrideTagPatterns:
+            raise ValueError(
+                f"Only one of 'extraTagPatterns' or 'overrideTagPatterns' can be defined for image version "
+                f"'{self.name}'."
+            )
         return self
 
     @model_validator(mode="after")
@@ -397,6 +405,14 @@ class ImageVersion(BakeryPathMixin, BakeryYAMLModel):
                     all_registries.append(registry)
 
         return all_registries
+
+    @property
+    def all_tag_patterns(self) -> list[TagPattern]:
+        """Returns the overrideTagPatterns, or the parent image's tag patterns plus this version's extraTagPatterns."""
+        if self.overrideTagPatterns:
+            return list(self.overrideTagPatterns)
+        inherited = self.parent.all_tag_patterns if self.parent is not None else []
+        return list(dict.fromkeys([*inherited, *self.extraTagPatterns]))
 
     @property
     def supported_platforms(self) -> list[TargetPlatform]:

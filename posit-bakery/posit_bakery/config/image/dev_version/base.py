@@ -42,16 +42,18 @@ class BaseImageDevelopmentVersion(BakeryYAMLModel, abc.ABC):
             description="List of registries to use in place of registries defined globally or for the image.",
         ),
     ]
-    tagPatterns: Annotated[
-        list[TagPattern] | None,
-        Field(
-            default=None, description="Tag patterns to use in place of the image's tagPatterns for this dev version."
-        ),
-    ]
     extraTagPatterns: Annotated[
         list[TagPattern],
         Field(
-            default_factory=list, description="Tag patterns appended to the inherited patterns for this dev version."
+            default_factory=list, description="Tag patterns appended to the image's tag patterns for this dev version."
+        ),
+    ]
+    overrideTagPatterns: Annotated[
+        list[TagPattern],
+        Field(
+            default_factory=list,
+            description="Tag patterns to use in place of the image's tagPatterns and extraTagPatterns for this dev "
+            "version.",
         ),
     ]
     os: Annotated[
@@ -189,6 +191,10 @@ class BaseImageDevelopmentVersion(BakeryYAMLModel, abc.ABC):
             raise ValueError(
                 "Only one of 'extraRegistries' or 'overrideRegistries' can be defined for image development version."
             )
+        if self.extraTagPatterns and self.overrideTagPatterns:
+            raise ValueError(
+                "Only one of 'extraTagPatterns' or 'overrideTagPatterns' can be defined for image development version."
+            )
         return self
 
     @model_validator(mode="after")
@@ -317,8 +323,8 @@ class BaseImageDevelopmentVersion(BakeryYAMLModel, abc.ABC):
             parent=self.parent,
             extraRegistries=self.extraRegistries,
             overrideRegistries=self.overrideRegistries,
-            tagPatterns=self.tagPatterns,
             extraTagPatterns=self.extraTagPatterns,
+            overrideTagPatterns=self.overrideTagPatterns,
             os=resolved_os,
             values=self.values,
             latest=False,

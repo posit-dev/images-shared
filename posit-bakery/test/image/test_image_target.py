@@ -4,9 +4,11 @@ from unittest.mock import patch, MagicMock
 
 import pytest
 import python_on_whales
+from pydantic import ValidationError
 
 from posit_bakery.config.dependencies import PythonDependencyVersions, RDependencyVersions
 from posit_bakery.config.image.parsed_version import ParsedVersion
+from posit_bakery.config.image.variant import ImageVariant
 from posit_bakery.config.image.posit_product.const import ReleaseChannelEnum
 from posit_bakery.config.tag import default_tag_patterns, TagPattern, TagPatternFilter
 from posit_bakery.const import OCI_LABEL_PREFIX, POSIT_LABEL_PREFIX
@@ -423,30 +425,51 @@ class TestImageTarget:
         assert "1.0.0-extra-ubuntu-24.04" not in target_for("Minimal").tag_suffixes
 
     def test_tag_patterns_layering(self, get_config_obj):
-        """Version tagPatterns replace the image's; extras from image, version and variant all append."""
+        """Extras append at every level; an override replaces everything inherited, like overrideRegistries."""
         basic_config_obj = get_config_obj("basic")
         image = basic_config_obj.model.get_image("test-image")
         version = image.get_version("1.0.0")
         variant = image.get_variant("Standard")
+        image.tagPatterns = [TagPattern(patterns=["{{ Version }}-base"])]
         image.extraTagPatterns = [TagPattern(patterns=["{{ Version }}-image"])]
-        version.tagPatterns = [TagPattern(patterns=["{{ Version }}-base"])]
         version.extraTagPatterns = [TagPattern(patterns=["{{ Version }}-version"])]
         variant.tagPatterns = [TagPattern(patterns=["{{ Version }}-variant"])]
         variant.extraTagPatterns = [TagPattern(patterns=["{{ Version }}-variant-extra"])]
 
-        target = ImageTarget.new_image_target(
-            repository=basic_config_obj.model.repository,
-            image_version=version,
-            image_variant=variant,
-            image_os=version.os[0],
-        )
-        assert set(target.tag_suffixes) == {
-            "1.0.0-base",
-            "1.0.0-image",
-            "1.0.0-version",
-            "1.0.0-variant",
-            "1.0.0-variant-extra",
-        }
+        def suffixes():
+            target = ImageTarget.new_image_target(
+                repository=basic_config_obj.model.repository,
+                image_version=version,
+                image_variant=variant,
+                image_os=version.os[0],
+            )
+            return set(target.tag_suffixes)
+
+        variant_suffixes = {"1.0.0-variant", "1.0.0-variant-extra"}
+        assert suffixes() == {"1.0.0-base", "1.0.0-image", "1.0.0-version", *variant_suffixes}
+
+        # Version override drops the image's tagPatterns and extraTagPatterns; variant extras still append.
+        version.extraTagPatterns = []
+        version.overrideTagPatterns = [TagPattern(patterns=["{{ Version }}-override"])]
+        assert suffixes() == {"1.0.0-override", *variant_suffixes}
+
+        # Variant override replaces everything, including the version override.
+        variant.tagPatterns, variant.extraTagPatterns = [], []
+        variant.overrideTagPatterns = [TagPattern(patterns=["{{ Version }}-variant-override"])]
+        assert suffixes() == {"1.0.0-variant-override"}
+
+    @pytest.mark.parametrize("field", ["extraTagPatterns", "tagPatterns"])
+    def test_variant_override_tag_patterns_exclusive(self, field):
+        """A variant cannot combine overrideTagPatterns with extraTagPatterns or the deprecated tagPatterns."""
+        patterns = [{"patterns": ["{{ Version }}"]}]
+        with pytest.raises(ValidationError, match="overrideTagPatterns"):
+            ImageVariant(
+                name="Standard",
+                extension="std",
+                tagDisplayName="std",
+                overrideTagPatterns=patterns,
+                **{field: patterns},
+            )
 
     def test_tag_patterns_filtering(self, get_config_obj):
         """Test the filter_tag_patterns method of an ImageTarget."""
@@ -763,15 +786,16 @@ class TestImageTarget:
         assert basic_standard_image_target.ref() == "test-image@sha256:1234567890abcdef"
 
     def test_ref_without_tags_raises(self, basic_standard_image_target):
-        """A target with an explicitly empty tagPatterns has no tags; ref() raises a clear error."""
-        version = basic_standard_image_target.image_version
-        version.tagPatterns = []
+        """A target whose image has an explicitly empty tagPatterns has no tags; ref() raises a clear error."""
+        image = basic_standard_image_target.image_version.parent
+        original = image.tagPatterns
+        image.tagPatterns = []
         try:
             assert len(basic_standard_image_target.tags) == 0
             with pytest.raises(BakeryError, match="has no tags"):
                 basic_standard_image_target.ref()
         finally:
-            version.tagPatterns = None
+            image.tagPatterns = original
 
     def test_ref_from_metadata_platform_mismatch(self, basic_standard_image_target):
         """Test ref falls back to first tag when metadata exists but platform doesn't match."""

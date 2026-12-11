@@ -295,18 +295,17 @@ class TestAsImageVersion:
         assert iv.values == {"POSITRON_CHANNEL": "dailies"}
 
     def test_tag_patterns_passthrough(self, patch_requests_get):
-        """tagPatterns and extraTagPatterns set on the dev version reach the ImageVersion."""
-        dev = ImageDevelopmentVersionFromDependency(
-            parent=_mock_parent(),
-            dependency="positron",
-            prerelease=True,
-            os=[_UBUNTU_24_OS],
-            tagPatterns=[{"patterns": ["{{ Version }}"]}],
-            extraTagPatterns=[{"patterns": ["{{ Version }}-dev"]}],
-        )
-        iv = dev.as_image_version()
-        assert [p.patterns for p in iv.tagPatterns] == [["{{ Version }}"]]
-        assert [p.patterns for p in iv.extraTagPatterns] == [["{{ Version }}-dev"]]
+        """extraTagPatterns and overrideTagPatterns set on the dev version reach the ImageVersion."""
+        for field in ("extraTagPatterns", "overrideTagPatterns"):
+            dev = ImageDevelopmentVersionFromDependency(
+                parent=_mock_parent(),
+                dependency="positron",
+                prerelease=True,
+                os=[_UBUNTU_24_OS],
+                **{field: [{"patterns": ["{{ Version }}"]}]},
+            )
+            iv = dev.as_image_version()
+            assert [p.patterns for p in getattr(iv, field)] == [["{{ Version }}"]]
 
     def test_no_release_channel_in_metadata_when_channel_absent(self, patch_requests_get):
         """When channel is not set, release_channel is absent from metadata."""

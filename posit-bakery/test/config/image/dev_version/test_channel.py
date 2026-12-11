@@ -317,34 +317,33 @@ class TestImageDevelopmentVersionFromProductChannel:
         assert "release_stream" not in image_version.metadata
 
     def test_as_image_version_passes_tag_patterns(self, patch_requests_get):
-        """Dev version tagPatterns and extraTagPatterns are copied onto the resolved ImageVersion."""
-        mock_parent = MagicMock(spec=Image)
-        mock_parent.path = Path("/tmp/path")
-        mock_parent.resolve_dependency_versions.return_value = []
-        dv = ImageDevelopmentVersionFromProductChannel(
-            sourceType="stream",
-            product="package-manager",
-            channel="daily",
-            os=[{"name": "Ubuntu 24.04", "primary": True}],
-            tagPatterns=[{"patterns": ["{{ Version }}"]}],
-            extraTagPatterns=[{"patterns": ["{{ Version }}-dev"]}],
-        )
-        dv.parent = mock_parent
-        image_version = dv.as_image_version()
-        assert [p.patterns for p in image_version.tagPatterns] == [["{{ Version }}"]]
-        assert [p.patterns for p in image_version.extraTagPatterns] == [["{{ Version }}-dev"]]
-
-    def test_as_image_version_explicit_empty_tag_patterns(self, patch_requests_get):
-        """An explicit empty tagPatterns list is kept (no tags), distinct from omitted (inherit)."""
+        """Dev version extraTagPatterns and overrideTagPatterns are copied onto the resolved ImageVersion."""
         mock_parent = MagicMock(spec=Image)
         mock_parent.path = Path("/tmp/path")
         mock_parent.resolve_dependency_versions.return_value = []
         kwargs = dict(sourceType="stream", product="package-manager", channel="daily", os=[{"name": "Ubuntu 24.04"}])
-        omitted = ImageDevelopmentVersionFromProductChannel(**kwargs)
-        empty = ImageDevelopmentVersionFromProductChannel(**kwargs, tagPatterns=[])
-        omitted.parent = empty.parent = mock_parent
-        assert omitted.as_image_version().tagPatterns is None
-        assert empty.as_image_version().tagPatterns == []
+        extra = ImageDevelopmentVersionFromProductChannel(
+            **kwargs, extraTagPatterns=[{"patterns": ["{{ Version }}-dev"]}]
+        )
+        override = ImageDevelopmentVersionFromProductChannel(
+            **kwargs, overrideTagPatterns=[{"patterns": ["{{ Version }}"]}]
+        )
+        extra.parent = override.parent = mock_parent
+        assert [p.patterns for p in extra.as_image_version().extraTagPatterns] == [["{{ Version }}-dev"]]
+        assert [p.patterns for p in override.as_image_version().overrideTagPatterns] == [["{{ Version }}"]]
+
+    def test_extra_and_override_tag_patterns_exclusive(self, patch_requests_get):
+        """extraTagPatterns and overrideTagPatterns cannot both be set on a dev version."""
+        patterns = [{"patterns": ["{{ Version }}"]}]
+        with pytest.raises(ValidationError, match="overrideTagPatterns"):
+            ImageDevelopmentVersionFromProductChannel(
+                sourceType="stream",
+                product="package-manager",
+                channel="daily",
+                os=[{"name": "Ubuntu 24.04"}],
+                extraTagPatterns=patterns,
+                overrideTagPatterns=patterns,
+            )
 
     def test_get_release_channel(self, patch_requests_get):
         """Test that get_release_channel returns the configured channel."""

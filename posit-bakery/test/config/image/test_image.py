@@ -797,32 +797,40 @@ class TestImage:
                 parent=mock_parent,
                 devVersions=[
                     dev("daily", extraTagPatterns=[{"patterns": ["daily-extra"]}]),
-                    dev(
-                        "preview",
-                        tagPatterns=[{"patterns": ["preview-base"]}],
-                        extraTagPatterns=[{"patterns": ["preview-extra"]}],
-                    ),
+                    dev("preview", overrideTagPatterns=[{"patterns": ["preview-override"]}]),
                 ],
             )
             i.load_dev_versions()
 
         version = i.get_version("1.1.0")
-        # The daily entry inherited the image base, so it is kept alongside preview's own base.
-        assert version.tagPatterns == [*i.tagPatterns, TagPattern(patterns=["preview-base"])]
-        assert [p.patterns for p in version.extraTagPatterns] == [["daily-extra"], ["preview-extra"]]
+        # Daily's resolved patterns (image patterns + its extras) are kept alongside preview's override.
+        assert version.overrideTagPatterns == [
+            *i.all_tag_patterns,
+            TagPattern(patterns=["daily-extra"]),
+            TagPattern(patterns=["preview-override"]),
+        ]
+        assert version.extraTagPatterns == []
 
     def test_tag_patterns_yaml_round_trip(self):
         """Version and matrix tag patterns with filters survive a YAML dump and reload."""
         patterns = [{"patterns": ["{{ Version }}"], "only": ["primaryOS"]}]
-        version = ImageVersion(name="1.0.0", tagPatterns=patterns, extraTagPatterns=patterns)
-        matrix = ImageMatrix(values={"flavor": ["a"]}, tagPatterns=patterns, extraTagPatterns=patterns)
-        for model in (version, matrix):
-            dumped = model.model_dump(exclude_defaults=True, exclude_none=True, exclude_unset=True)
-            buf = io.StringIO()
-            YAML().dump(dumped, buf)
-            reloaded = type(model).model_validate(YAML(typ="safe").load(buf.getvalue()))
-            assert reloaded.tagPatterns == model.tagPatterns
-            assert reloaded.extraTagPatterns == model.extraTagPatterns
+        for field in ("extraTagPatterns", "overrideTagPatterns"):
+            version = ImageVersion(name="1.0.0", **{field: patterns})
+            matrix = ImageMatrix(values={"flavor": ["a"]}, **{field: patterns})
+            for model in (version, matrix):
+                dumped = model.model_dump(exclude_defaults=True, exclude_none=True, exclude_unset=True)
+                buf = io.StringIO()
+                YAML().dump(dumped, buf)
+                reloaded = type(model).model_validate(YAML(typ="safe").load(buf.getvalue()))
+                assert getattr(reloaded, field) == getattr(model, field)
+
+    def test_extra_and_override_tag_patterns_exclusive(self):
+        """extraTagPatterns and overrideTagPatterns cannot both be set on a version or matrix."""
+        patterns = [{"patterns": ["{{ Version }}"]}]
+        with pytest.raises(ValidationError, match="overrideTagPatterns"):
+            ImageVersion(name="1.0.0", extraTagPatterns=patterns, overrideTagPatterns=patterns)
+        with pytest.raises(ValidationError, match="overrideTagPatterns"):
+            ImageMatrix(values={"flavor": ["a"]}, extraTagPatterns=patterns, overrideTagPatterns=patterns)
 
     def test_load_dev_versions_collapsed_passes_dev_channel_filter(self):
         """A collapsed build must pass matches_dev_filter for any of its channels.
