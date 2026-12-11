@@ -679,7 +679,8 @@ class TestAptMacros:
                         tar && \\
                     apt-get install -yqq --no-install-recommends locales && \\
                     localedef -i en_US -f UTF-8 en_US.UTF-8 && \\
-                    (grep -qxF 'en_US.UTF-8 UTF-8' /etc/locale.gen || printf '\\n%s\\n' 'en_US.UTF-8 UTF-8' >> /etc/locale.gen) && \\
+                    sed -i '$a\\' /etc/locale.gen && \\
+                    (grep -qxF 'en_US.UTF-8 UTF-8' /etc/locale.gen || echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen) && \\
                     bash -c "$(curl -1fsSL 'https://dl.posit.co/public/pro/setup.deb.sh')" && \\
                     apt-get clean -yqq && \\
                     rm -rf /var/lib/apt/lists/*
@@ -705,7 +706,8 @@ class TestAptMacros:
                         tar && \\
                     apt-get install -yqq --no-install-recommends locales && \\
                     localedef -i en_US -f UTF-8 en_US.UTF-8 && \\
-                    (grep -qxF 'en_US.UTF-8 UTF-8' /etc/locale.gen || printf '\\n%s\\n' 'en_US.UTF-8 UTF-8' >> /etc/locale.gen) && \\
+                    sed -i '$a\\' /etc/locale.gen && \\
+                    (grep -qxF 'en_US.UTF-8 UTF-8' /etc/locale.gen || echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen) && \\
                     bash -c "$(curl -1fsSL 'https://dl.posit.co/public/pro/setup.deb.sh')"
                     """
                 ),
@@ -729,7 +731,8 @@ class TestAptMacros:
                         tar && \\
                     apt-get install -yqq --no-install-recommends locales && \\
                     localedef -i en_US -f UTF-8 en_US.UTF-8 && \\
-                    (grep -qxF 'en_US.UTF-8 UTF-8' /etc/locale.gen || printf '\\n%s\\n' 'en_US.UTF-8 UTF-8' >> /etc/locale.gen) && \\
+                    sed -i '$a\\' /etc/locale.gen && \\
+                    (grep -qxF 'en_US.UTF-8 UTF-8' /etc/locale.gen || echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen) && \\
                     bash -c "$(curl -1fsSL 'https://dl.posit.co/public/pro/setup.deb.sh')" && \\
                     bash -c "$(curl -1fsSL 'https://dl.posit.co/public/open/setup.deb.sh')" && \\
                     apt-get clean -yqq && \\
@@ -756,7 +759,8 @@ class TestAptMacros:
                         tar && \\
                     apt-get install -yqq --no-install-recommends locales && \\
                     localedef -i en_US -f UTF-8 en_US.UTF-8 && \\
-                    (grep -qxF 'en_US.UTF-8 UTF-8' /etc/locale.gen || printf '\\n%s\\n' 'en_US.UTF-8 UTF-8' >> /etc/locale.gen) && \\
+                    sed -i '$a\\' /etc/locale.gen && \\
+                    (grep -qxF 'en_US.UTF-8 UTF-8' /etc/locale.gen || echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen) && \\
                     bash -c "$(curl -1fsSL 'https://dl.posit.co/public/open/setup.deb.sh')" && \\
                     apt-get clean -yqq && \\
                     rm -rf /var/lib/apt/lists/*
@@ -782,7 +786,8 @@ class TestAptMacros:
                         tar && \\
                     apt-get install -yqq --no-install-recommends locales && \\
                     localedef -i en_US -f UTF-8 en_US.UTF-8 && \\
-                    (grep -qxF 'en_US.UTF-8 UTF-8' /etc/locale.gen || printf '\\n%s\\n' 'en_US.UTF-8 UTF-8' >> /etc/locale.gen) && \\
+                    sed -i '$a\\' /etc/locale.gen && \\
+                    (grep -qxF 'en_US.UTF-8 UTF-8' /etc/locale.gen || echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen) && \\
                     apt-get clean -yqq && \\
                     rm -rf /var/lib/apt/lists/*
                     """
@@ -816,7 +821,8 @@ class TestAptMacros:
                     tar && \\
                 apt-get install -yqq --no-install-recommends locales && \\
                 localedef -i en_US -f UTF-8 en_US.UTF-8 && \\
-                (grep -qxF 'en_US.UTF-8 UTF-8' /etc/locale.gen || printf '\\n%s\\n' 'en_US.UTF-8 UTF-8' >> /etc/locale.gen) && \\
+                sed -i '$a\\' /etc/locale.gen && \\
+                (grep -qxF 'en_US.UTF-8 UTF-8' /etc/locale.gen || echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen) && \\
                 apt-get clean -yqq && \\
                 rm -rf /var/lib/apt/lists/*
             ENV LANG=en_US.UTF-8
@@ -843,7 +849,8 @@ class TestAptMacros:
                     tar && \\
                 apt-get install -yqq --no-install-recommends locales && \\
                 localedef -i en_US -f UTF-8 en_US.UTF-8 && \\
-                (grep -qxF 'en_US.UTF-8 UTF-8' /etc/locale.gen || printf '\\n%s\\n' 'en_US.UTF-8 UTF-8' >> /etc/locale.gen) && \\
+                sed -i '$a\\' /etc/locale.gen && \\
+                (grep -qxF 'en_US.UTF-8 UTF-8' /etc/locale.gen || echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen) && \\
                 bash -c "$(curl -1fsSL 'https://dl.posit.co/public/pro/setup.deb.sh')" && \\
                 bash -c "$(curl -1fsSL 'https://dl.posit.co/public/open/setup.deb.sh')" && \\
                 apt-get clean -yqq && \\
@@ -872,7 +879,8 @@ class TestAptMacros:
                     tar && \\
                 apt-get install -yqq --no-install-recommends locales && \\
                 localedef -i en_US -f UTF-8 en_US.UTF-8 && \\
-                (grep -qxF 'en_US.UTF-8 UTF-8' /etc/locale.gen || printf '\\n%s\\n' 'en_US.UTF-8 UTF-8' >> /etc/locale.gen) && \\
+                sed -i '$a\\' /etc/locale.gen && \\
+                (grep -qxF 'en_US.UTF-8 UTF-8' /etc/locale.gen || echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen) && \\
                 codename=noble bash -c "$(curl -1fsSL 'https://dl.posit.co/public/pro/setup.deb.sh')" && \\
                 apt-get clean -yqq && \\
                 rm -rf /var/lib/apt/lists/*
