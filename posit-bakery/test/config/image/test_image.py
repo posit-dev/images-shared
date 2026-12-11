@@ -814,9 +814,25 @@ class TestImage:
             [self._dev("daily", extraTagPatterns=extra), self._dev("preview", extraTagPatterns=extra)]
         )
 
+        assert len(i.versions) == 1
         version = i.get_version("1.1.0")
+        assert set(version.metadata["release_channels"]) == {ReleaseChannelEnum.DAILY, ReleaseChannelEnum.PREVIEW}
         assert version.extraTagPatterns == [TagPattern(patterns=["dev-extra"])]
         assert version.overrideTagPatterns == []
+
+    def test_load_dev_versions_collapse_ignores_order_within_tag_pattern(self):
+        """Reordering entries inside a pattern's patterns/only lists is not a tag pattern conflict."""
+        i = self._load_dev_channels(
+            [
+                self._dev(
+                    "daily", extraTagPatterns=[{"patterns": ["a", "b"], "only": ["primaryOS", "primaryVariant"]}]
+                ),
+                self._dev(
+                    "preview", extraTagPatterns=[{"patterns": ["b", "a"], "only": ["primaryVariant", "primaryOS"]}]
+                ),
+            ]
+        )
+        assert len(i.versions) == 1
 
     def test_tag_patterns_yaml_round_trip(self):
         """Version and matrix tag patterns with filters survive a YAML dump and reload."""
