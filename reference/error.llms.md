@@ -11,6 +11,7 @@ Usage
 | [BakeryBuildErrorGroup](#BakeryBuildErrorGroup) | Group of tool runtime errors |
 | [BakeryError](#BakeryError) | Base class for all Bakery exceptions |
 | [BakeryFileError](#BakeryFileError) | Generic error for file/directory issues |
+| [BakeryFilterError](#BakeryFilterError) | Invalid CLI filter pattern. |
 | [BakeryRenderError](#BakeryRenderError) | Generic error for rendering issues |
 | [BakeryRenderErrorGroup](#BakeryRenderErrorGroup) | Group of template errors |
 | [BakeryTemplateError](#BakeryTemplateError) | Generic error for template issues |
@@ -24,7 +25,7 @@ Group of tool runtime errors
 
 Usage
 
-[Source](https://github.com/posit-dev/images-shared/blob/main/posit_bakery/error.py#L168-L185)
+[Source](https://github.com/posit-dev/images-shared/blob/main/posit_bakery/error.py#L178-L195)
 
 ``` python
 BakeryBuildErrorGroup()
@@ -36,7 +37,7 @@ Base class for all Bakery exceptions
 
 Usage
 
-[Source](https://github.com/posit-dev/images-shared/blob/main/posit_bakery/error.py#L8-L11)
+[Source](https://github.com/posit-dev/images-shared/blob/main/posit_bakery/error.py#L9-L12)
 
 ``` python
 BakeryError()
@@ -48,11 +49,25 @@ Generic error for file/directory issues
 
 Usage
 
-[Source](https://github.com/posit-dev/images-shared/blob/main/posit_bakery/error.py#L73-L92)
+[Source](https://github.com/posit-dev/images-shared/blob/main/posit_bakery/error.py#L83-L102)
 
 ``` python
 BakeryFileError(message=None, filepath=None)
 ```
+
+### BakeryFilterError
+
+Invalid CLI filter pattern.
+
+Usage
+
+[Source](https://github.com/posit-dev/images-shared/blob/main/posit_bakery/error.py#L15-L21)
+
+``` python
+BakeryFilterError()
+```
+
+Subclasses `typer.BadParameter` so the CLI reports a one-line usage error instead of a traceback.
 
 ### BakeryRenderError
 
@@ -60,7 +75,7 @@ Generic error for rendering issues
 
 Usage
 
-[Source](https://github.com/posit-dev/images-shared/blob/main/posit_bakery/error.py#L20-L57)
+[Source](https://github.com/posit-dev/images-shared/blob/main/posit_bakery/error.py#L30-L67)
 
 ``` python
 BakeryRenderError(
@@ -80,7 +95,7 @@ Group of template errors
 
 Usage
 
-[Source](https://github.com/posit-dev/images-shared/blob/main/posit_bakery/error.py#L60-L70)
+[Source](https://github.com/posit-dev/images-shared/blob/main/posit_bakery/error.py#L70-L80)
 
 ``` python
 BakeryRenderErrorGroup()
@@ -92,7 +107,7 @@ Generic error for template issues
 
 Usage
 
-[Source](https://github.com/posit-dev/images-shared/blob/main/posit_bakery/error.py#L14-L17)
+[Source](https://github.com/posit-dev/images-shared/blob/main/posit_bakery/error.py#L24-L27)
 
 ``` python
 BakeryTemplateError()
@@ -104,7 +119,7 @@ Generic error for external tool issues
 
 Usage
 
-[Source](https://github.com/posit-dev/images-shared/blob/main/posit_bakery/error.py#L95-L101)
+[Source](https://github.com/posit-dev/images-shared/blob/main/posit_bakery/error.py#L105-L111)
 
 ``` python
 BakeryToolError(message=None, tool_name=None)
@@ -116,7 +131,7 @@ Error for an expected tool not being found
 
 Usage
 
-[Source](https://github.com/posit-dev/images-shared/blob/main/posit_bakery/error.py#L104-L107)
+[Source](https://github.com/posit-dev/images-shared/blob/main/posit_bakery/error.py#L114-L117)
 
 ``` python
 BakeryToolNotFoundError(message=None, tool_name=None)
@@ -128,7 +143,7 @@ Group of tool runtime errors
 
 Usage
 
-[Source](https://github.com/posit-dev/images-shared/blob/main/posit_bakery/error.py#L155-L165)
+[Source](https://github.com/posit-dev/images-shared/blob/main/posit_bakery/error.py#L165-L175)
 
 ``` python
 BakeryToolRuntimeErrorGroup()
