@@ -882,41 +882,47 @@ window.onload = function () {
 </tr>
 <tr class="even">
 <td><code>tagPatterns</code><br><em><a href="#tagpattern">TagPattern</a> array</em></td>
-<td>The list of tag patterns to apply to all versions of this image.</td>
+<td>The base tag patterns inherited by all versions of this image, unless a version, matrix or variant sets <code>overrideTagPatterns</code>.</td>
 <td><a href="#default-patterns">Default Tag Patterns</a></td>
 <td></td>
 </tr>
 <tr class="odd">
+<td><code>extraTagPatterns</code><br><em><a href="#tagpattern">TagPattern</a> array</em></td>
+<td>Tag patterns appended to <code>tagPatterns</code> and inherited by all versions of this image, unless overridden. Use this to add tags without restating the <a href="#default-patterns">Default Tag Patterns</a>.</td>
+<td><code>[]</code></td>
+<td>See <a href="#extra-tag-patterns">Adding to the Defaults</a></td>
+</tr>
+<tr class="even">
 <td><code>dependencyConstraints</code><br><em><a href="#dependencyConstraint">DependencyConstraint</a> array</em></td>
 <td>List of dependencies to install in the image. Versions are calculated from a <a href="#versionconstraint">VersionConstraint</a></td>
 <td><code>[]</code></td>
 <td></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>variants</code><br><em><a href="#imagevariant">ImageVariant</a> array</em></td>
 <td>The list of variants for the image. Each variant should have its own <code>Containerfile</code>.</td>
 <td><code>[]</code></td>
 <td><code>- name: Minimal</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>versions</code><br><em><a href="#imageversion">ImageVersion</a> array</em></td>
 <td>The list of versions for the image. Each version should have its own directory under the image’s <code>subpath</code>. Cannot be used with <code>matrix</code>.</td>
 <td><code>[]</code></td>
 <td><code>- name: 2025.07.0</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>matrix</code><br><em><a href="#imagematrix">ImageMatrix</a></em></td>
 <td>A matrix configuration for generating multiple image versions from dependency combinations. Cannot be used with <code>versions</code>.</td>
 <td></td>
 <td>See <a href="#imagematrix">ImageMatrix</a></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>options</code><br><em><a href="#tooloptions">ToolOptions</a> array</em></td>
 <td>A list of options to pass to a supported tool when performing an action against the image.</td>
 <td><code>[]</code></td>
 <td></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>devVersions</code><br><em><a href="#imagedevelopmentversion">ImageDevelopmentVersion</a> array</em></td>
 <td>Ephemeral versions resolved at build time from a product channel or dependency prerelease. Built when <code>--dev-versions include</code> or <code>--dev-versions only</code> is passed.</td>
 <td><code>[]</code></td>
@@ -1031,6 +1037,18 @@ window.onload = function () {
 <td>Arbitrary key-value pairs passed to Jinja2 templates when rendering this dev version.</td>
 <td><code>{}</code></td>
 <td><code>POSITRON_CHANNEL: dailies</code></td>
+</tr>
+<tr class="even">
+<td><code>extraTagPatterns</code><br><em><a href="#tagpattern">TagPattern</a> array</em></td>
+<td>Tag patterns appended to the image’s tag patterns for this development version.</td>
+<td><code>[]</code></td>
+<td>See <a href="#tag-pattern-layering">Tag Pattern Layering</a></td>
+</tr>
+<tr class="odd">
+<td><code>overrideTagPatterns</code><br><em><a href="#tagpattern">TagPattern</a> array</em></td>
+<td>Replaces the image’s <code>tagPatterns</code> and <code>extraTagPatterns</code> for this development version. <code>extraTagPatterns</code> and <code>overrideTagPatterns</code> cannot both be non-empty.</td>
+<td><code>[]</code></td>
+<td>See <a href="#tag-pattern-layering">Tag Pattern Layering</a></td>
 </tr>
 </tbody>
 </table>
@@ -1184,7 +1202,7 @@ window.onload = function () {
 </tr>
 <tr class="even">
 <td><code>tagPatterns</code><br><em>TagPattern array</em></td>
-<td>The list of tag patterns to apply to all image targets of this image variant. These patterns are merged with those defined for the variant’s parent <a href="#image">Image</a>.</td>
+<td>Deprecated: use <code>extraTagPatterns</code>. Tag patterns appended to the inherited patterns for all image targets of this variant. Cannot both be non-empty with <code>overrideTagPatterns</code>.</td>
 <td><code>[]</code></td>
 <td></td>
 </tr>
@@ -1199,6 +1217,18 @@ window.onload = function () {
 <td>Emit <code>co.posit.image.tools.*</code> labels for the image version’s resolved dependencies. Set to <code>false</code> for variants that do not install those tools.</td>
 <td><code>true</code></td>
 <td><code>false</code></td>
+</tr>
+<tr class="odd">
+<td><code>extraTagPatterns</code><br><em><a href="#tagpattern">TagPattern</a> array</em></td>
+<td>Tag patterns appended to the inherited image and version patterns for all image targets of this variant.</td>
+<td><code>[]</code></td>
+<td>See <a href="#tag-pattern-layering">Tag Pattern Layering</a></td>
+</tr>
+<tr class="even">
+<td><code>overrideTagPatterns</code><br><em><a href="#tagpattern">TagPattern</a> array</em></td>
+<td>Replaces all inherited image and version patterns (including a version’s <code>overrideTagPatterns</code>) for all image targets of this variant. <code>extraTagPatterns</code> (or <code>tagPatterns</code>) and <code>overrideTagPatterns</code> cannot both be non-empty.</td>
+<td><code>[]</code></td>
+<td>See <a href="#tag-pattern-layering">Tag Pattern Layering</a></td>
 </tr>
 </tbody>
 </table>
@@ -1278,6 +1308,18 @@ window.onload = function () {
 <td>Registries to use instead of global/image registries. Cannot be used with <code>extraRegistries</code>.</td>
 <td><code>[]</code></td>
 <td></td>
+</tr>
+<tr class="odd">
+<td><code>extraTagPatterns</code><br><em><a href="#tagpattern">TagPattern</a> array</em></td>
+<td>Tag patterns appended to the image’s tag patterns for versions generated by <code>matrix</code> (not <code>devVersions</code>).</td>
+<td><code>[]</code></td>
+<td>See <a href="#tag-pattern-layering">Tag Pattern Layering</a></td>
+</tr>
+<tr class="even">
+<td><code>overrideTagPatterns</code><br><em><a href="#tagpattern">TagPattern</a> array</em></td>
+<td>Replaces the image’s <code>tagPatterns</code> and <code>extraTagPatterns</code> for versions generated by <code>matrix</code> (not <code>devVersions</code>). <code>extraTagPatterns</code> and <code>overrideTagPatterns</code> cannot both be non-empty.</td>
+<td><code>[]</code></td>
+<td>See <a href="#tag-pattern-layering">Tag Pattern Layering</a></td>
 </tr>
 </tbody>
 </table>
@@ -1486,6 +1528,18 @@ Note
 <td><code>{}</code></td>
 <td></td>
 </tr>
+<tr class="odd">
+<td><code>extraTagPatterns</code><br><em><a href="#tagpattern">TagPattern</a> array</em></td>
+<td>Tag patterns appended to the image’s tag patterns for this version.</td>
+<td><code>[]</code></td>
+<td>See <a href="#tag-pattern-layering">Tag Pattern Layering</a></td>
+</tr>
+<tr class="even">
+<td><code>overrideTagPatterns</code><br><em><a href="#tagpattern">TagPattern</a> array</em></td>
+<td>Replaces the image’s <code>tagPatterns</code> and <code>extraTagPatterns</code> for this version. <code>extraTagPatterns</code> and <code>overrideTagPatterns</code> cannot both be non-empty.</td>
+<td><code>[]</code></td>
+<td>See <a href="#tag-pattern-layering">Tag Pattern Layering</a></td>
+</tr>
 </tbody>
 </table>
 <section id="example-image-version" class="level4">
@@ -1675,36 +1729,96 @@ Note
 </section>
 <section id="default-patterns" class="level4">
 <h4 class="anchored" data-anchor-id="default-patterns">Default Patterns</h4>
-<p>By default, the following tag patterns will be used for an <a href="#image">Image</a> if no <code>tagPatterns</code> are otherwise specified for the <a href="#image">Image</a> or <a href="#imagevariant">ImageVariant</a>. These patterns mirror the behavior noted in the <a href="./index.html#image-tags">Image Tags</a> section of the README.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">patterns</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">"{{ Version }}-{{ OS }}-{{ Variant }}"</span><span class="kw">,</span><span class="at"> </span><span class="st">"{{ Version | stripMetadata }}-{{ OS }}-{{ Variant }}"</span><span class="kw">]</span></span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">only</span><span class="kw">:</span></span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"all"</span></span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">patterns</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">"{{ Version }}-{{ Variant }}"</span><span class="kw">,</span><span class="at"> </span><span class="st">"{{ Version | stripMetadata }}-{{ Variant }}"</span><span class="kw">]</span></span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">only</span><span class="kw">:</span></span>
-<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"primaryOS"</span></span>
-<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">patterns</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">"{{ Version }}-{{ OS }}"</span><span class="kw">,</span><span class="at"> </span><span class="st">"{{ Version | stripMetadata }}-{{ OS }}"</span><span class="kw">]</span></span>
-<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">only</span><span class="kw">:</span></span>
-<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"primaryVariant"</span></span>
-<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">patterns</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">"{{ Version }}"</span><span class="kw">,</span><span class="at"> </span><span class="st">"{{ Version | stripMetadata }}"</span><span class="kw">]</span></span>
-<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">only</span><span class="kw">:</span></span>
-<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"primaryOS"</span></span>
-<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"primaryVariant"</span></span>
-<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">patterns</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">"{{ OS }}-{{ Variant }}"</span><span class="kw">]</span></span>
-<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">only</span><span class="kw">:</span></span>
-<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"latest"</span></span>
-<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">patterns</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">"{{ OS }}"</span><span class="kw">]</span></span>
-<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">only</span><span class="kw">:</span></span>
-<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"latest"</span></span>
-<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"primaryVariant"</span></span>
-<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">patterns</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">"{{ Variant }}"</span><span class="kw">]</span></span>
-<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">only</span><span class="kw">:</span></span>
-<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"latest"</span></span>
-<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"primaryOS"</span></span>
-<span id="cb12-25"><a href="#cb12-25" aria-hidden="true" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">patterns</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">"latest"</span><span class="kw">]</span></span>
-<span id="cb12-26"><a href="#cb12-26" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">only</span><span class="kw">:</span></span>
-<span id="cb12-27"><a href="#cb12-27" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"latest"</span></span>
-<span id="cb12-28"><a href="#cb12-28" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"primaryOS"</span></span>
-<span id="cb12-29"><a href="#cb12-29" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"primaryVariant"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>If an <a href="#image">Image</a> does not set <code>tagPatterns</code>, Bakery uses default tag patterns. Images with a <code>matrix</code> use matrix-specific defaults. See <a href="#tag-pattern-layering">Tag Pattern Layering</a> for version-, matrix- and variant-level settings.</p>
+<section id="extra-tag-patterns" class="level5">
+<h5 class="anchored" data-anchor-id="extra-tag-patterns">Adding to the Defaults</h5>
+<p>To add tags while keeping the defaults, use <code>extraTagPatterns</code> on the <a href="#image">Image</a>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">extraTagPatterns</span><span class="kw">:</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">patterns</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">"{{ Version | regexReplace('[.]pro[0-9]+$', '') }}-{{ OS }}"</span><span class="kw">]</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">only</span><span class="kw">:</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="st">"primaryVariant"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="tag-pattern-layering" class="level5">
+<h5 class="anchored" data-anchor-id="tag-pattern-layering">Tag Pattern Layering</h5>
+<p>Tag patterns follow the same layout as registries: the <a href="#image">Image</a> sets the base <code>tagPatterns</code> (like the global <code>registries</code>), and each lower level can append with <code>extraTagPatterns</code> or replace with <code>overrideTagPatterns</code>. <code>extraTagPatterns</code> and <code>overrideTagPatterns</code> cannot both be non-empty at a level. An empty <code>overrideTagPatterns</code> is treated as unset.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Level</th>
+<th><code>tagPatterns</code></th>
+<th><code>extraTagPatterns</code></th>
+<th><code>overrideTagPatterns</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a href="#image">Image</a></td>
+<td>Base list; defaults to the <a href="#default-patterns">defaults</a></td>
+<td>Appended to <code>tagPatterns</code></td>
+<td>n/a</td>
+</tr>
+<tr class="even">
+<td><a href="#imageversion">ImageVersion</a>, <a href="#imagedevelopmentversion">ImageDevelopmentVersion</a>, <a href="#imagematrix">ImageMatrix</a></td>
+<td>n/a</td>
+<td>Appended to the image’s patterns</td>
+<td>Replaces the image’s <code>tagPatterns</code> and <code>extraTagPatterns</code></td>
+</tr>
+<tr class="odd">
+<td><a href="#imagevariant">ImageVariant</a></td>
+<td>Deprecated alias of <code>extraTagPatterns</code></td>
+<td>Appended to the version’s resolved patterns</td>
+<td>Replaces everything above, including a version override</td>
+</tr>
+</tbody>
+</table>
+<p>Bakery then removes duplicates and applies the <code>only</code> filters.</p>
+<p>Matrix options apply only to versions generated by <code>matrix</code>, not to <code>devVersions</code>. When several dev channels resolve to the same version, they collapse into a single build, so those <code>devVersions</code> must resolve to the same tag patterns or loading fails; give them the same <code>extraTagPatterns</code>/<code>overrideTagPatterns</code>.</p>
+<p>For example, to add a tag only to development builds:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">devVersions</span><span class="kw">:</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">sourceType</span><span class="kw">:</span><span class="at"> stream</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">product</span><span class="kw">:</span><span class="at"> workbench</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">channel</span><span class="kw">:</span><span class="at"> daily</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">os</span><span class="kw">:</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> Ubuntu 24.04</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">primary</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">extraTagPatterns</span><span class="kw">:</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">patterns</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">"{{ Version | regexReplace('[.]pro[0-9]+$', '') }}-{{ OS }}"</span><span class="kw">]</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">only</span><span class="kw">:</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> </span><span class="st">"primaryVariant"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="default-pattern-list" class="level5">
+<h5 class="anchored" data-anchor-id="default-pattern-list">Default Pattern List</h5>
+<p>The version-based and <code>latest</code> defaults for non-matrix images are listed below. These patterns mirror the behavior noted in the <a href="./index.html#image-tags">Image Tags</a> section of the README.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">patterns</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">"{{ Version }}-{{ OS }}-{{ Variant }}"</span><span class="kw">,</span><span class="at"> </span><span class="st">"{{ Version | stripMetadata }}-{{ OS }}-{{ Variant }}"</span><span class="kw">]</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">only</span><span class="kw">:</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"all"</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">patterns</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">"{{ Version }}-{{ Variant }}"</span><span class="kw">,</span><span class="at"> </span><span class="st">"{{ Version | stripMetadata }}-{{ Variant }}"</span><span class="kw">]</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">only</span><span class="kw">:</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"primaryOS"</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">patterns</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">"{{ Version }}-{{ OS }}"</span><span class="kw">,</span><span class="at"> </span><span class="st">"{{ Version | stripMetadata }}-{{ OS }}"</span><span class="kw">]</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">only</span><span class="kw">:</span></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"primaryVariant"</span></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">patterns</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">"{{ Version }}"</span><span class="kw">,</span><span class="at"> </span><span class="st">"{{ Version | stripMetadata }}"</span><span class="kw">]</span></span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">only</span><span class="kw">:</span></span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"primaryOS"</span></span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"primaryVariant"</span></span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">patterns</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">"{{ OS }}-{{ Variant }}"</span><span class="kw">]</span></span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">only</span><span class="kw">:</span></span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"latest"</span></span>
+<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">patterns</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">"{{ OS }}"</span><span class="kw">]</span></span>
+<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">only</span><span class="kw">:</span></span>
+<span id="cb14-19"><a href="#cb14-19" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"latest"</span></span>
+<span id="cb14-20"><a href="#cb14-20" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"primaryVariant"</span></span>
+<span id="cb14-21"><a href="#cb14-21" aria-hidden="true" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">patterns</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">"{{ Variant }}"</span><span class="kw">]</span></span>
+<span id="cb14-22"><a href="#cb14-22" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">only</span><span class="kw">:</span></span>
+<span id="cb14-23"><a href="#cb14-23" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"latest"</span></span>
+<span id="cb14-24"><a href="#cb14-24" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"primaryOS"</span></span>
+<span id="cb14-25"><a href="#cb14-25" aria-hidden="true" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">patterns</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">"latest"</span><span class="kw">]</span></span>
+<span id="cb14-26"><a href="#cb14-26" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">only</span><span class="kw">:</span></span>
+<span id="cb14-27"><a href="#cb14-27" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"latest"</span></span>
+<span id="cb14-28"><a href="#cb14-28" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"primaryOS"</span></span>
+<span id="cb14-29"><a href="#cb14-29" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="st">"primaryVariant"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
 </section>
 <section id="tagpatternfilter" class="level4">
 <h4 class="anchored" data-anchor-id="tagpatternfilter">TagPatternFilter</h4>
@@ -1832,25 +1946,25 @@ Note
 </table>
 <section id="example-socioptions" class="level5">
 <h5 class="anchored" data-anchor-id="example-socioptions">Example SociOptions</h5>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">images</span><span class="kw">:</span></span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> workbench</span></span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">options</span><span class="kw">:</span></span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">tool</span><span class="kw">:</span><span class="at"> soci</span></span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">enabled</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
-<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">min_layer_size</span><span class="kw">:</span><span class="at"> </span><span class="dv">10485760</span></span>
-<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">variants</span><span class="kw">:</span></span>
-<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> Standard</span></span>
-<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">extension</span><span class="kw">:</span><span class="at"> std</span></span>
-<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">tagDisplayName</span><span class="kw">:</span><span class="at"> std</span></span>
-<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">primary</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
-<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">options</span><span class="kw">:</span></span>
-<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a><span class="co">          # Override the image-level SOCI settings for this variant only.</span></span>
-<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> </span><span class="fu">tool</span><span class="kw">:</span><span class="at"> soci</span></span>
-<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a><span class="at">            </span><span class="fu">enabled</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
-<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a><span class="at">            </span><span class="fu">span_size</span><span class="kw">:</span><span class="at"> </span><span class="dv">4194304</span></span>
-<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a><span class="at">            </span><span class="fu">platforms</span><span class="kw">:</span></span>
-<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a><span class="at">              </span><span class="kw">-</span><span class="at"> linux/amd64</span></span>
-<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a><span class="at">              </span><span class="kw">-</span><span class="at"> linux/arm64</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">images</span><span class="kw">:</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> workbench</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">options</span><span class="kw">:</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">tool</span><span class="kw">:</span><span class="at"> soci</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">enabled</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">min_layer_size</span><span class="kw">:</span><span class="at"> </span><span class="dv">10485760</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">variants</span><span class="kw">:</span></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> Standard</span></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">extension</span><span class="kw">:</span><span class="at"> std</span></span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">tagDisplayName</span><span class="kw">:</span><span class="at"> std</span></span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">primary</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">options</span><span class="kw">:</span></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a><span class="co">          # Override the image-level SOCI settings for this variant only.</span></span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> </span><span class="fu">tool</span><span class="kw">:</span><span class="at"> soci</span></span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a><span class="at">            </span><span class="fu">enabled</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a><span class="at">            </span><span class="fu">span_size</span><span class="kw">:</span><span class="at"> </span><span class="dv">4194304</span></span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a><span class="at">            </span><span class="fu">platforms</span><span class="kw">:</span></span>
+<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a><span class="at">              </span><span class="kw">-</span><span class="at"> linux/amd64</span></span>
+<span id="cb15-19"><a href="#cb15-19" aria-hidden="true" tabindex="-1"></a><span class="at">              </span><span class="kw">-</span><span class="at"> linux/arm64</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 </section>
 <section id="trivyoptions" class="level4">
@@ -1932,25 +2046,25 @@ Note
 </table>
 <section id="example-trivyoptions" class="level5">
 <h5 class="anchored" data-anchor-id="example-trivyoptions">Example TrivyOptions</h5>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">images</span><span class="kw">:</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> connect</span></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">options</span><span class="kw">:</span></span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">tool</span><span class="kw">:</span><span class="at"> trivy</span></span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">severity</span><span class="kw">:</span></span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> CRITICAL</span></span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> HIGH</span></span>
-<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">ignoreUnfixed</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
-<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">timeout</span><span class="kw">:</span><span class="at"> 10m0s</span></span>
-<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">variants</span><span class="kw">:</span></span>
-<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> Standard</span></span>
-<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">extension</span><span class="kw">:</span><span class="at"> std</span></span>
-<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">tagDisplayName</span><span class="kw">:</span><span class="at"> std</span></span>
-<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">primary</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
-<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">options</span><span class="kw">:</span></span>
-<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a><span class="co">          # Inherits severity, ignoreUnfixed, and timeout from the image; adds failureSeverity.</span></span>
-<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> </span><span class="fu">tool</span><span class="kw">:</span><span class="at"> trivy</span></span>
-<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a><span class="at">            </span><span class="fu">failureSeverity</span><span class="kw">:</span></span>
-<span id="cb14-19"><a href="#cb14-19" aria-hidden="true" tabindex="-1"></a><span class="at">              </span><span class="kw">-</span><span class="at"> CRITICAL</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">images</span><span class="kw">:</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> connect</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">options</span><span class="kw">:</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">tool</span><span class="kw">:</span><span class="at"> trivy</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">severity</span><span class="kw">:</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> CRITICAL</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> HIGH</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">ignoreUnfixed</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">timeout</span><span class="kw">:</span><span class="at"> 10m0s</span></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">variants</span><span class="kw">:</span></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> Standard</span></span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">extension</span><span class="kw">:</span><span class="at"> std</span></span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">tagDisplayName</span><span class="kw">:</span><span class="at"> std</span></span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">primary</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">options</span><span class="kw">:</span></span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a><span class="co">          # Inherits severity, ignoreUnfixed, and timeout from the image; adds failureSeverity.</span></span>
+<span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> </span><span class="fu">tool</span><span class="kw">:</span><span class="at"> trivy</span></span>
+<span id="cb16-18"><a href="#cb16-18" aria-hidden="true" tabindex="-1"></a><span class="at">            </span><span class="fu">failureSeverity</span><span class="kw">:</span></span>
+<span id="cb16-19"><a href="#cb16-19" aria-hidden="true" tabindex="-1"></a><span class="at">              </span><span class="kw">-</span><span class="at"> CRITICAL</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 </section>
 </section>
@@ -1995,11 +2109,11 @@ Note
 </table>
 <section id="example-devbuildspec-usage" class="level4">
 <h4 class="anchored" data-anchor-id="example-devbuildspec-usage">Example DevBuildSpec Usage</h4>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Build a specific pinned development version</span></span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="ex">bakery</span> build <span class="at">--dev-spec</span> <span class="st">'{"version": "2026.07.0-dev+345-gabc1234"}'</span></span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Build from the "apple-blossom" release branch</span></span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="ex">bakery</span> build <span class="at">--dev-spec</span> <span class="st">'{"release_branch": "apple-blossom"}'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Build a specific pinned development version</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="ex">bakery</span> build <span class="at">--dev-spec</span> <span class="st">'{"version": "2026.07.0-dev+345-gabc1234"}'</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Build from the "apple-blossom" release branch</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="ex">bakery</span> build <span class="at">--dev-spec</span> <span class="st">'{"release_branch": "apple-blossom"}'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 </section>
 </section>
