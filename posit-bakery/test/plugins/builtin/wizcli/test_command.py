@@ -44,6 +44,19 @@ class TestWizCLICommand:
         idx = cmd.command.index("--projects")
         assert cmd.command[idx + 1] == "test-project"
 
+    def test_command_writes_sarif_and_cyclonedx_next_to_json(self, basic_standard_image_target):
+        """SARIF and CycloneDX SBOM outputs share the JSON file's stem."""
+        results_dir = basic_standard_image_target.context.base_path / "results" / "wizcli"
+        cmd = WizCLICommand.from_image_target(
+            image_target=basic_standard_image_target,
+            results_dir=results_dir,
+        )
+        uid_path = results_dir / basic_standard_image_target.image_name / basic_standard_image_target.uid
+        c = cmd.command
+        assert c[c.index("--sarif-output-file") + 1] == f"{uid_path}.sarif"
+        assert c[c.index("--sbom-format") + 1] == "cyclonedx-json"
+        assert c[c.index("--sbom-output-file") + 1] == f"{uid_path}.cdx.json"
+
     def test_command_includes_dockerfile(self, basic_standard_image_target):
         """Test that --dockerfile is set to the target's containerfile."""
         results_dir = basic_standard_image_target.context.base_path / "results" / "wizcli"
