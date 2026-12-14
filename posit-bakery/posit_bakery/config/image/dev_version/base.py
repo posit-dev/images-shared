@@ -11,6 +11,7 @@ from posit_bakery.config.image.version import ImageVersion
 from posit_bakery.config.image.version_os import ImageVersionOS
 from posit_bakery.config.registry import BaseRegistry, Registry
 from posit_bakery.config.shared import BakeryYAMLModel
+from posit_bakery.config.tag import TagPattern
 
 log = logging.getLogger(__name__)
 
@@ -39,6 +40,20 @@ class BaseImageDevelopmentVersion(BakeryYAMLModel, abc.ABC):
         Field(
             default_factory=list,
             description="List of registries to use in place of registries defined globally or for the image.",
+        ),
+    ]
+    extraTagPatterns: Annotated[
+        list[TagPattern],
+        Field(
+            default_factory=list, description="Tag patterns appended to the image's tag patterns for this dev version."
+        ),
+    ]
+    overrideTagPatterns: Annotated[
+        list[TagPattern],
+        Field(
+            default_factory=list,
+            description="Tag patterns to use in place of the image's tagPatterns and extraTagPatterns for this dev "
+            "version.",
         ),
     ]
     os: Annotated[
@@ -179,6 +194,18 @@ class BaseImageDevelopmentVersion(BakeryYAMLModel, abc.ABC):
         return self
 
     @model_validator(mode="after")
+    def extra_tag_patterns_or_override_tag_patterns(self) -> Self:
+        """Ensures that extraTagPatterns and overrideTagPatterns are not both non-empty.
+
+        :raises ValueError: If both extraTagPatterns and overrideTagPatterns are non-empty.
+        """
+        if self.extraTagPatterns and self.overrideTagPatterns:
+            raise ValueError(
+                "Only one of 'extraTagPatterns' or 'overrideTagPatterns' can be defined for image development version."
+            )
+        return self
+
+    @model_validator(mode="after")
     def resolve_parentage(self) -> Self:
         """Sets the parent for all OSes in this image version."""
         for version_os in self.os:
@@ -304,6 +331,8 @@ class BaseImageDevelopmentVersion(BakeryYAMLModel, abc.ABC):
             parent=self.parent,
             extraRegistries=self.extraRegistries,
             overrideRegistries=self.overrideRegistries,
+            extraTagPatterns=self.extraTagPatterns,
+            overrideTagPatterns=self.overrideTagPatterns,
             os=resolved_os,
             values=self.values,
             latest=False,

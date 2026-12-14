@@ -1,17 +1,20 @@
+import io
 import shutil
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
 from pydantic import ValidationError
+from ruamel.yaml import YAML
 
 from posit_bakery.config import Image, BakeryConfigDocument, BaseRegistry, Registry, ImageVersion
 from posit_bakery.config.dependencies.python import PythonDependencyVersions
 from posit_bakery.config.dependencies.quarto import QuartoDependencyVersions
 from posit_bakery.config.dependencies.r import RDependencyVersions
+from posit_bakery.config.image.matrix import ImageMatrix
 from posit_bakery.config.image.posit_product.const import ReleaseChannelEnum
 from posit_bakery.config.image.posit_product.main import ReleaseChannelResult
-from posit_bakery.config.tag import default_matrix_tag_patterns, default_tag_patterns
+from posit_bakery.config.tag import default_matrix_tag_patterns, default_tag_patterns, TagPattern
 from posit_bakery.const import DevVersionInclusionEnum
 
 pytestmark = [
@@ -769,6 +772,88 @@ class TestImage:
             ReleaseChannelEnum.DAILY,
         ]
         assert version.metadata["channel_latest"] is True
+
+    @staticmethod
+    def _load_dev_channels(dev_versions):
+        """Load stream dev versions that all resolve to version 1.1.0."""
+        context = Path(__file__).parent.parent.parent / "contexts" / "with-dev-versions"
+        mock_parent = MagicMock(spec=BakeryConfigDocument)
+        mock_parent.path = context
+        with patch("posit_bakery.config.image.dev_version.channel.get_product_artifact_by_channel") as mock_get:
+            mock_get.return_value = ReleaseChannelResult(
+                version="1.1.0", download_url="https://example.com/image.tar.gz"
+            )
+            i = Image(name="my-image", parent=mock_parent, devVersions=dev_versions)
+            i.load_dev_versions()
+        return i
+
+    @staticmethod
+    def _dev(channel, **kwargs):
+        return {
+            "sourceType": "stream",
+            "product": "workbench",
+            "channel": channel,
+            "os": [{"name": "Ubuntu 24.04", "primary": True}],
+            **kwargs,
+        }
+
+    @pytest.mark.parametrize("order", [("daily", "preview"), ("preview", "daily")])
+    def test_load_dev_versions_collapse_rejects_different_tag_patterns(self, order):
+        """Collapsing dev channels with different tag patterns fails loading, in either entry order."""
+        options = {
+            "daily": {"extraTagPatterns": [{"patterns": ["daily-extra"]}]},
+            "preview": {"overrideTagPatterns": [{"patterns": ["preview-override"]}]},
+        }
+        with pytest.raises(ValueError, match=r"different tag patterns.*1\.1\.0|1\.1\.0.*different tag patterns"):
+            self._load_dev_channels([self._dev(channel, **options[channel]) for channel in order])
+
+    def test_load_dev_versions_collapse_keeps_identical_tag_patterns(self):
+        """Collapsing dev channels with identical tag options keeps those patterns untouched."""
+        extra = [{"patterns": ["dev-extra"]}]
+        i = self._load_dev_channels(
+            [self._dev("daily", extraTagPatterns=extra), self._dev("preview", extraTagPatterns=extra)]
+        )
+
+        assert len(i.versions) == 1
+        version = i.get_version("1.1.0")
+        assert set(version.metadata["release_channels"]) == {ReleaseChannelEnum.DAILY, ReleaseChannelEnum.PREVIEW}
+        assert version.extraTagPatterns == [TagPattern(patterns=["dev-extra"])]
+        assert version.overrideTagPatterns == []
+
+    def test_load_dev_versions_collapse_ignores_order_within_tag_pattern(self):
+        """Reordering entries inside a pattern's patterns/only lists is not a tag pattern conflict."""
+        i = self._load_dev_channels(
+            [
+                self._dev(
+                    "daily", extraTagPatterns=[{"patterns": ["a", "b"], "only": ["primaryOS", "primaryVariant"]}]
+                ),
+                self._dev(
+                    "preview", extraTagPatterns=[{"patterns": ["b", "a"], "only": ["primaryVariant", "primaryOS"]}]
+                ),
+            ]
+        )
+        assert len(i.versions) == 1
+
+    def test_tag_patterns_yaml_round_trip(self):
+        """Version and matrix tag patterns with filters survive a YAML dump and reload."""
+        patterns = [{"patterns": ["{{ Version }}"], "only": ["primaryOS"]}]
+        for field in ("extraTagPatterns", "overrideTagPatterns"):
+            version = ImageVersion(name="1.0.0", **{field: patterns})
+            matrix = ImageMatrix(values={"flavor": ["a"]}, **{field: patterns})
+            for model in (version, matrix):
+                dumped = model.model_dump(exclude_defaults=True, exclude_none=True, exclude_unset=True)
+                buf = io.StringIO()
+                YAML().dump(dumped, buf)
+                reloaded = type(model).model_validate(YAML(typ="safe").load(buf.getvalue()))
+                assert getattr(reloaded, field) == getattr(model, field)
+
+    def test_extra_and_override_tag_patterns_exclusive(self):
+        """extraTagPatterns and overrideTagPatterns cannot both be set on a version or matrix."""
+        patterns = [{"patterns": ["{{ Version }}"]}]
+        with pytest.raises(ValidationError, match="overrideTagPatterns"):
+            ImageVersion(name="1.0.0", extraTagPatterns=patterns, overrideTagPatterns=patterns)
+        with pytest.raises(ValidationError, match="overrideTagPatterns"):
+            ImageMatrix(values={"flavor": ["a"]}, extraTagPatterns=patterns, overrideTagPatterns=patterns)
 
     def test_load_dev_versions_collapsed_passes_dev_channel_filter(self):
         """A collapsed build must pass matches_dev_filter for any of its channels.

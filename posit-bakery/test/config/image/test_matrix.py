@@ -570,6 +570,13 @@ class TestImageMatrix:
         # Scalar values are present but not selecting on them
         assert latest.values["pro_drivers_version"] == "2025.07.0"
 
+    def test_to_image_versions_passes_tag_patterns(self):
+        """Matrix extraTagPatterns and overrideTagPatterns are copied onto each generated ImageVersion."""
+        for field in ("extraTagPatterns", "overrideTagPatterns"):
+            matrix = ImageMatrix(values={"flavor": ["alpha", "beta"]}, **{field: [{"patterns": ["{{ Version }}"]}]})
+            for iv in matrix.to_image_versions():
+                assert [p.patterns for p in getattr(iv, field)] == [["{{ Version }}"]]
+
     def test_to_image_versions_no_latest_when_combination_is_none(self):
         """When latest_combination returns None, no ImageVersion is marked latest."""
         matrix = ImageMatrix(

@@ -15,6 +15,7 @@ from posit_bakery.config.image.posit_product.const import ReleaseChannelEnum
 from posit_bakery.config.registry import BaseRegistry
 from posit_bakery.config.registry import Registry
 from posit_bakery.config.shared import BakeryPathMixin, BakeryYAMLModel
+from posit_bakery.config.tag import TagPattern
 from posit_bakery.const import DevVersionInclusionEnum, JINJA2_TEMPLATE_EXTENSIONS
 from .build_os import DEFAULT_PLATFORMS, TargetPlatform
 from .parsed_version import ParsedVersion
@@ -121,6 +122,17 @@ class ImageVersion(BakeryPathMixin, BakeryYAMLModel):
     buildTarget: Annotated[
         str | None,
         Field(default=None, description="Target build stage for the Docker --target flag."),
+    ]
+    extraTagPatterns: Annotated[
+        list[TagPattern],
+        Field(default_factory=list, description="Tag patterns appended to the image's tag patterns for this version."),
+    ]
+    overrideTagPatterns: Annotated[
+        list[TagPattern],
+        Field(
+            default_factory=list,
+            description="Tag patterns to use in place of the image's tagPatterns and extraTagPatterns for this version.",
+        ),
     ]
     metadata: Annotated[
         dict[str, Any],
@@ -353,6 +365,19 @@ class ImageVersion(BakeryPathMixin, BakeryYAMLModel):
         return self
 
     @model_validator(mode="after")
+    def extra_tag_patterns_or_override_tag_patterns(self) -> Self:
+        """Ensures that extraTagPatterns and overrideTagPatterns are not both non-empty.
+
+        :raises ValueError: If both extraTagPatterns and overrideTagPatterns are non-empty.
+        """
+        if self.extraTagPatterns and self.overrideTagPatterns:
+            raise ValueError(
+                f"Only one of 'extraTagPatterns' or 'overrideTagPatterns' can be defined for image version "
+                f"'{self.name}'."
+            )
+        return self
+
+    @model_validator(mode="after")
     def resolve_parentage(self) -> Self:
         """Sets the parent for all OSes in this image version."""
         for version_os in self.os:
@@ -388,6 +413,14 @@ class ImageVersion(BakeryPathMixin, BakeryYAMLModel):
                     all_registries.append(registry)
 
         return all_registries
+
+    @property
+    def all_tag_patterns(self) -> list[TagPattern]:
+        """Returns the overrideTagPatterns, or the parent image's tag patterns plus this version's extraTagPatterns."""
+        if self.overrideTagPatterns:
+            return list(self.overrideTagPatterns)
+        inherited = self.parent.all_tag_patterns if self.parent is not None else []
+        return list(dict.fromkeys([*inherited, *self.extraTagPatterns]))
 
     @property
     def supported_platforms(self) -> list[TargetPlatform]:
