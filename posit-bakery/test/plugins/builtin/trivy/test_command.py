@@ -1,9 +1,10 @@
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 from pydantic import ValidationError
 
-from posit_bakery.plugins.builtin.trivy.command import TrivyCommand
+from posit_bakery.plugins.builtin.trivy.command import IGNORE_POLICY, TrivyCommand
 
 pytestmark = [
     pytest.mark.unit,
@@ -23,16 +24,48 @@ class TestTrivyCommand:
         assert cmd.results_file == results_dir / "test-image" / f"{basic_standard_image_target.uid}.sarif"
 
     def test_command_includes_format_and_output(self, basic_standard_image_target):
-        """Test that --format sarif and --output <results_file> are always present."""
+        """The scan writes JSON next to the SARIF results file."""
         results_dir = basic_standard_image_target.context.base_path / "results" / "trivy"
         cmd = TrivyCommand.from_image_target(
             image_target=basic_standard_image_target,
             results_dir=results_dir,
         )
-        assert "--format" in cmd.command
-        assert cmd.command[cmd.command.index("--format") + 1] == "sarif"
-        assert "--output" in cmd.command
-        assert cmd.command[cmd.command.index("--output") + 1] == str(cmd.results_file)
+        assert cmd.json_results_file == cmd.results_file.with_suffix(".json")
+        assert cmd.command[cmd.command.index("--format") + 1] == "json"
+        assert cmd.command[cmd.command.index("--output") + 1] == str(cmd.json_results_file)
+
+    def test_convert_command_renders_sarif_from_json(self, basic_standard_image_target):
+        results_dir = basic_standard_image_target.context.base_path / "results" / "trivy"
+        cmd = TrivyCommand.from_image_target(
+            image_target=basic_standard_image_target,
+            results_dir=results_dir,
+        )
+        assert cmd.convert_command == [
+            cmd.trivy_bin,
+            "convert",
+            "--format",
+            "sarif",
+            "--output",
+            str(cmd.results_file),
+            str(cmd.json_results_file),
+        ]
+
+    def test_cyclonedx_convert_command_renders_cdx_from_json(self, basic_standard_image_target):
+        results_dir = basic_standard_image_target.context.base_path / "results" / "trivy"
+        cmd = TrivyCommand.from_image_target(
+            image_target=basic_standard_image_target,
+            results_dir=results_dir,
+        )
+        assert cmd.cyclonedx_results_file == cmd.results_file.with_suffix(".cdx.json")
+        assert cmd.cyclonedx_convert_command == [
+            cmd.trivy_bin,
+            "convert",
+            "--format",
+            "cyclonedx",
+            "--output",
+            str(cmd.cyclonedx_results_file),
+            str(cmd.json_results_file),
+        ]
 
     def test_command_ends_with_digest_ref(self, basic_standard_image_target):
         """Test that the last element is the tag-free digest ref for the target platform."""
@@ -199,12 +232,29 @@ class TestTrivyCommand:
         )
         assert cmd.resolved_failure_severity == ["HIGH"]
 
-    def test_failure_severity_unchecked_without_severity(self, basic_standard_image_target):
-        """No severity resolved: trivy scans everything, so any gate severity is reachable."""
+    def test_failure_severity_checked_against_default_severity(self, basic_standard_image_target):
+        """Without a severity, trivy scans DEFAULT_SEVERITY, so LOW could never breach."""
+        results_dir = basic_standard_image_target.context.base_path / "results" / "trivy"
+        with pytest.raises(ValidationError, match="not in the scanned severities"):
+            TrivyCommand.from_image_target(
+                image_target=basic_standard_image_target,
+                results_dir=results_dir,
+                failure_severity=["LOW"],
+            )
+
+    def test_default_severity_and_ignore_policy(self, basic_standard_image_target):
+        results_dir = basic_standard_image_target.context.base_path / "results" / "trivy"
+        cmd = TrivyCommand.from_image_target(image_target=basic_standard_image_target, results_dir=results_dir)
+        argv = cmd.command
+        assert argv[argv.index("--severity") + 1] == "CRITICAL,HIGH"
+        policy = Path(argv[argv.index("--ignore-policy") + 1])
+        assert policy == IGNORE_POLICY
+        assert 'input.PkgName == "linux-libc-dev"' in policy.read_text()
+
+    def test_ignore_policy_kept_with_explicit_severity(self, basic_standard_image_target):
         results_dir = basic_standard_image_target.context.base_path / "results" / "trivy"
         cmd = TrivyCommand.from_image_target(
-            image_target=basic_standard_image_target,
-            results_dir=results_dir,
-            failure_severity=["LOW"],
+            image_target=basic_standard_image_target, results_dir=results_dir, severity=["LOW"]
         )
-        assert cmd.resolved_failure_severity == ["LOW"]
+        assert cmd.command[cmd.command.index("--severity") + 1] == "LOW"
+        assert "--ignore-policy" in cmd.command

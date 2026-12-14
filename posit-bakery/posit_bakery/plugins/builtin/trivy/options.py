@@ -36,7 +36,7 @@ class TrivyOptions(ToolOptions):
     tool: Literal["trivy"] = "trivy"
     severity: Annotated[
         list[str] | None,
-        Field(default=None, description="Severities to scan for (e.g. CRITICAL, HIGH)."),
+        Field(default=None, description="Severities to scan for. Defaults to CRITICAL and HIGH."),
     ] = None
     ignoreUnfixed: Annotated[
         bool | None,
@@ -67,7 +67,7 @@ class TrivyOptions(ToolOptions):
         Field(
             default=None,
             description="Severities that fail the build when present in the parsed report. Must be a subset of "
-            "`severity` when that is set, since trivy only reports the severities it scans. "
+            "the scanned severities (`severity`, or CRITICAL and HIGH by default), since trivy only reports those. "
             "When unset, falls back to trivy's own exit code.",
         ),
     ] = None
