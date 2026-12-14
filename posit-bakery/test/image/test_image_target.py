@@ -8,7 +8,7 @@ import python_on_whales
 from posit_bakery.config.dependencies import PythonDependencyVersions, RDependencyVersions
 from posit_bakery.config.image.parsed_version import ParsedVersion
 from posit_bakery.config.image.posit_product.const import ReleaseChannelEnum
-from posit_bakery.config.tag import default_tag_patterns, TagPatternFilter
+from posit_bakery.config.tag import default_tag_patterns, TagPattern, TagPatternFilter
 from posit_bakery.const import OCI_LABEL_PREFIX, POSIT_LABEL_PREFIX
 from posit_bakery.error import BakeryToolRuntimeError
 from posit_bakery.image.image_metadata import BuildMetadata
@@ -396,6 +396,31 @@ class TestImageTarget:
         # Check that the tag patterns are deduplicated to 12, the default tag patterns length
         # (8 version-based + 4 channel-based)
         assert len(target.tag_patterns) == 12
+
+    def test_extra_tag_patterns_appended_to_defaults(self, get_config_obj):
+        """Image extraTagPatterns are rendered alongside the default tag patterns."""
+        basic_config_obj = get_config_obj("basic")
+        image = basic_config_obj.model.get_image("test-image")
+        version = image.get_version("1.0.0")
+        image.extraTagPatterns = [
+            TagPattern(patterns=["{{ Version }}-extra-{{ OS }}"], only=[TagPatternFilter.PRIMARY_VARIANT])
+        ]
+
+        def target_for(variant_name):
+            return ImageTarget.new_image_target(
+                repository=basic_config_obj.model.repository,
+                image_version=version,
+                image_variant=image.get_variant(variant_name),
+                image_os=version.os[0],
+            )
+
+        image.extraTagPatterns, extras = [], image.extraTagPatterns
+        baseline = set(target_for("Standard").tag_suffixes)
+        image.extraTagPatterns = extras
+
+        primary = set(target_for("Standard").tag_suffixes)
+        assert primary == baseline | {"1.0.0-extra-ubuntu-24.04"}
+        assert "1.0.0-extra-ubuntu-24.04" not in target_for("Minimal").tag_suffixes
 
     def test_tag_patterns_filtering(self, get_config_obj):
         """Test the filter_tag_patterns method of an ImageTarget."""

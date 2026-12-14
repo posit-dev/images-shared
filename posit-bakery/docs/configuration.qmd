@@ -168,6 +168,7 @@ An Image represents a container image managed by the project. Each image has one
 | `extraRegistries`<br/>*[Registry](#registry) or [BaseRegistry](#baseregistry) array*    | Additional registries to push this image to in addition to the global `registries` in [bakery.yaml](#bakery-configuration).               | `[]`                                      | <pre>- host: docker.io<br/>  namespace: posit</pre>                                                   |
 | `overrideRegistries`<br/>*[Registry](#registry) or [BaseRegistry](#baseregistry) array* | If set, overrides the global `registries` in [bakery.yaml](#bakery-configuration) for this image with the given list of registries.       | `[]`                                      | <pre>- host: docker.io<br/>  namespace: posit</pre>                                                   |
 | `tagPatterns`<br/>*[TagPattern](#tagpattern) array*                                     | The list of tag patterns to apply to all versions of this image.                                                                          | [Default Tag Patterns](#default-patterns) | <pre>- patterns: ["{{ Version }}"]<br/>  only:<br/>    - "primaryOS"<br/>    - "primaryVariant"</pre> |
+| `extraTagPatterns`<br/>*[TagPattern](#tagpattern) array*                                | Tag patterns appended to `tagPatterns` for all versions of this image. Use this to add tags without restating the [Default Tag Patterns](#default-patterns). | `[]`                                      | See [Adding to the Defaults](#extra-tag-patterns)                                                     |
 | `dependencyConstraints`<br/>*[DependencyConstraint](#dependencyConstraint) array*       | List of dependencies to install in the image. Versions are calculated from a [VersionConstraint](#versionconstraint)                       | `[]`                                      | <pre>- dependency: python<br/>  constraint:<br/>    latest: true<br/>    count:2</pre>                |
 | `variants`<br/>*[ImageVariant](#imagevariant) array*                                    | The list of variants for the image. Each variant should have its own `Containerfile`.                                                     | `[]`                                      | `- name: Minimal`                                                                                     |
 | `versions`<br/>*[ImageVersion](#imageversion) array*                                    | The list of versions for the image. Each version should have its own directory under the image's `subpath`. Cannot be used with `matrix`. | `[]`                                      | `- name: 2025.07.0`                                                                                   |
@@ -601,7 +602,22 @@ In addition to the default Jinja2 filter functions, the following custom filters
 
 #### Default Patterns
 
-By default, the following tag patterns will be used for an [Image](#image) if no `tagPatterns` are otherwise specified for the [Image](#image) or [ImageVariant](#imagevariant). These patterns mirror the behavior noted in the [Image Tags](index.qmd#image-tags) section of the README.
+If an [Image](#image) does not set `tagPatterns`, Bakery uses default tag patterns. Images with a `matrix` use matrix-specific defaults. [ImageVariant](#imagevariant) `tagPatterns` are appended to the image's configured or default patterns.
+
+##### Adding to the Defaults {#extra-tag-patterns}
+
+To add tags while keeping the defaults, use `extraTagPatterns` on the [Image](#image):
+
+```yaml
+extraTagPatterns:
+  - patterns: ["{{ Version | regexReplace('[.]pro[0-9]+$', '') }}-{{ OS }}"]
+    only:
+      - "primaryVariant"
+```
+
+##### Default Pattern List
+
+The version-based and `latest` defaults for non-matrix images are listed below. These patterns mirror the behavior noted in the [Image Tags](index.qmd#image-tags) section of the README.
 
 ```yaml
 - patterns: ["{{ Version }}-{{ OS }}-{{ Variant }}", "{{ Version | stripMetadata }}-{{ OS }}-{{ Variant }}"]
