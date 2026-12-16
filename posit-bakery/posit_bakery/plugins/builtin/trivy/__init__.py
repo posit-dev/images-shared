@@ -142,7 +142,7 @@ class TrivyPlugin(BakeryToolPlugin):
                 Optional[str],
                 typer.Option(
                     show_default=False,
-                    help="Comma-separated severities to scan for (e.g. CRITICAL,HIGH). Overrides bakery.yaml if set.",
+                    help="Comma-separated severities to scan for. Defaults to CRITICAL,HIGH. Overrides bakery.yaml if set.",
                     rich_help_panel=RichHelpPanelEnum.TRIVY,
                 ),
             ] = None,
@@ -202,7 +202,7 @@ class TrivyPlugin(BakeryToolPlugin):
                 typer.Option(
                     "--fail-on-severity",
                     show_default=False,
-                    help="Comma-separated severities that fail the build when present in the parsed report. Must be a subset of --severity when set. Overrides bakery.yaml if set.",
+                    help="Comma-separated severities that fail the build when present in the parsed report. Must be a subset of the scanned severities. Overrides bakery.yaml if set.",
                     rich_help_panel=RichHelpPanelEnum.TRIVY,
                 ),
             ] = None,
@@ -211,7 +211,7 @@ class TrivyPlugin(BakeryToolPlugin):
 
             \b
             Runs `trivy image` against each image target in the project.
-            Results are written as SARIF files to the `results/trivy/` directory.
+            Results are written as JSON and SARIF files to the `results/trivy/` directory.
 
             \b
             Images are expected to be available to the local Docker daemon. It is advised

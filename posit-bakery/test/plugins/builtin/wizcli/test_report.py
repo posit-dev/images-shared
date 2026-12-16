@@ -17,13 +17,13 @@ WIZCLI_TESTDATA_DIR = (Path(__file__).parent / "testdata").absolute()
 class TestWizScanReport:
     def test_load_from_file(self):
         report = WizScanReport.load(WIZCLI_TESTDATA_DIR / "scan_result.json")
-        assert report.scan_id == "0069d6c0-7d0b-85d5-9028-affa6e2f8001"
+        assert report.scan_id == "00000000-0000-4000-8000-000000000001"
         assert report.status_state == "SUCCESS"
-        assert report.status_verdict == "WARN_BY_POLICY"
-        assert report.critical_count == 4
-        assert report.high_count == 210
-        assert report.medium_count == 195
-        assert report.low_count == 39
+        assert report.status_verdict == "FAILED_BY_POLICY"
+        assert report.critical_count == 1
+        assert report.high_count == 2
+        assert report.medium_count == 3
+        assert report.low_count == 4
         assert report.info_count == 0
 
     def test_report_url_non_url_is_none(self):
@@ -42,7 +42,7 @@ class TestWizScanReport:
 
     def test_total_vulnerability_count(self):
         report = WizScanReport.load(WIZCLI_TESTDATA_DIR / "scan_result.json")
-        assert report.total_count == 4 + 210 + 195 + 39 + 0
+        assert report.total_count == 10
 
     def test_empty_vulnerabilities(self, tmp_path):
         """Report with no vulnerable artifacts should have zero counts."""
@@ -87,10 +87,10 @@ class TestWizScanReportCollection:
         collection.add_report(target, report)
 
         agg = collection.aggregate()
-        assert agg["total"]["critical"] == 4
-        assert agg["total"]["high"] == 210
-        assert agg["total"]["medium"] == 195
-        assert agg["total"]["low"] == 39
+        assert agg["total"]["critical"] == 1
+        assert agg["total"]["high"] == 2
+        assert agg["total"]["medium"] == 3
+        assert agg["total"]["low"] == 4
         assert agg["total"]["info"] == 0
 
     def test_add_failure_appears_in_aggregate(self):
@@ -114,8 +114,8 @@ class TestWizScanReportCollection:
         collection.add_failure(failed_target)
 
         agg = collection.aggregate()
-        assert agg["total"]["critical"] == 4
-        assert agg["total"]["high"] == 210
+        assert agg["total"]["critical"] == 1
+        assert agg["total"]["high"] == 2
 
     def test_table_renders_failed_rows(self):
         """The results table includes failed targets rather than silently dropping them."""

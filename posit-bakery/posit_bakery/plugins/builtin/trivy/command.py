@@ -9,6 +9,12 @@ from posit_bakery.settings import SETTINGS
 from posit_bakery.util import find_bin
 
 
+# Scanned when neither the CLI nor bakery.yaml sets a severity.
+DEFAULT_SEVERITY = ["CRITICAL", "HIGH"]
+# Suppresses findings that never apply to a container image; see the file for each rule.
+IGNORE_POLICY = Path(__file__).with_name("ignore-policy.rego")
+
+
 def find_trivy_bin(base_path: Path) -> str | None:
     """Find the path to the trivy binary."""
     return find_bin(base_path, "trivy", "TRIVY_PATH") or "trivy"
@@ -106,13 +112,10 @@ class TrivyCommand(BaseModel):
         """failureSeverity is read from trivy's SARIF, which trivy filters by `--severity`.
 
         A gate severity outside the scanned set could never breach, so reject it up front.
-        Skipped when no severity is resolved: trivy then scans every severity.
         """
         failure = self.resolved_failure_severity
-        scanned = (
-            self.severity if self.severity is not None else (self.tool_options.severity if self.tool_options else None)
-        )
-        if not failure or not scanned:
+        scanned = self.resolved_severity
+        if not failure:
             return self
         unscanned = sorted({s.strip().upper() for s in failure} - {s.strip().upper() for s in scanned})
         if unscanned:
@@ -121,6 +124,50 @@ class TrivyCommand(BaseModel):
                 "trivy only reports scanned severities, so it could never fail the build."
             )
         return self
+
+    @property
+    def json_results_file(self) -> Path:
+        """Trivy's native JSON report: the only output with structured package and fix versions."""
+        return self.results_file.with_suffix(".json")
+
+    @property
+    def convert_command(self) -> list[str]:
+        """Render `results_file` (SARIF) from the JSON report without rescanning."""
+        return [
+            self.trivy_bin,
+            "convert",
+            "--format",
+            "sarif",
+            "--output",
+            str(self.results_file),
+            str(self.json_results_file),
+        ]
+
+    @property
+    def cyclonedx_results_file(self) -> Path:
+        return self.results_file.with_suffix(".cdx.json")
+
+    @property
+    def cyclonedx_convert_command(self) -> list[str]:
+        """Render `cyclonedx_results_file` from the JSON report without rescanning."""
+        return [
+            self.trivy_bin,
+            "convert",
+            "--format",
+            "cyclonedx",
+            "--output",
+            str(self.cyclonedx_results_file),
+            str(self.json_results_file),
+        ]
+
+    @property
+    def resolved_severity(self) -> list[str]:
+        """Severities trivy scans: CLI value, then bakery.yaml, then DEFAULT_SEVERITY."""
+        if self.severity:
+            return self.severity
+        if self.tool_options and self.tool_options.severity:
+            return self.tool_options.severity
+        return DEFAULT_SEVERITY
 
     @property
     def resolved_failure_severity(self) -> list[str] | None:
@@ -139,15 +186,12 @@ class TrivyCommand(BaseModel):
     @computed_field
     @property
     def command(self) -> list[str]:
-        cmd = [self.trivy_bin, "image", "--format", "sarif", "--output", str(self.results_file)]
+        cmd = [self.trivy_bin, "image", "--format", "json", "--output", str(self.json_results_file)]
 
         # CLI-passthrough options win over bakery.yaml tool_options per field: CI feeds these
         # from workflow inputs/secrets, bakery.yaml never should override an explicit CLI value.
-        severity = (
-            self.severity if self.severity is not None else (self.tool_options.severity if self.tool_options else None)
-        )
-        if severity:
-            cmd.extend(["--severity", ",".join(severity)])
+        cmd.extend(["--severity", ",".join(self.resolved_severity)])
+        cmd.extend(["--ignore-policy", str(IGNORE_POLICY)])
 
         ignore_unfixed = (
             self.ignore_unfixed
