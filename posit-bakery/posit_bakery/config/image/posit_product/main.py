@@ -5,13 +5,12 @@ from urllib.parse import quote
 import requests
 from pydantic import BaseModel, Field, computed_field, HttpUrl
 
-from posit_bakery.config.image.build_os import BuildOS
+from posit_bakery.config.image.build_os import BuildOS, TargetPlatform
 from posit_bakery.config.image.posit_product import resolvers
 from posit_bakery.config.image.posit_product.const import (
     CALVER_REGEX_PATTERN,
     ProductEnum,
     ReleaseChannelEnum,
-    WORKBENCH_DAILY_URL,
     PACKAGE_MANAGER_DAILY_URL,
     PACKAGE_MANAGER_PREVIEW_URL,
     CONNECT_DAILY_URL,
@@ -190,6 +189,63 @@ def _package_manager_resolver_map() -> OrderedDict[str, resolvers.AbstractResolv
     )
 
 
+def _workbench_version_url_encoding(version: str) -> str:
+    """Workbench artifact URLs use '-' where the build version has '+'."""
+    return version.replace("+", "-")
+
+
+class WorkbenchBranchPath(ReleaseChannelPath):
+    def __init__(self):
+        super().__init__("https://dailies.rstudio.com/rstudio/{release_branch}/index.json", {})
+
+    def get(self, metadata: dict, version_override: str | None = None) -> ReleaseChannelResult:
+        product = metadata["workbench_product_key"]
+        platform = metadata["workbench_platform_key"]
+        branch = metadata["release_branch"]
+        context = f"branch {branch!r}, product {product!r}, platform {platform!r}"
+        session = cached_session()
+
+        def artifact(response) -> ReleaseChannelResult | None:
+            response.raise_for_status()
+            entry = response.json().get("products", {}).get(product, {}).get("platforms", {}).get(platform)
+            if not entry:
+                return None
+            return ReleaseChannelResult(version=entry.get("version"), download_url=entry.get("link"))
+
+        head = artifact(session.get(self.channel_url.format(release_branch=quote(branch, safe=""))))
+        if version_override is None:
+            if head is None:
+                raise ValueError(f"No Workbench artifact for {context}")
+            return head
+
+        if head is not None and head.version == version_override:
+            latest = True
+            url = str(head.download_url)
+        else:
+            latest = False
+            build = quote(version_override, safe="+")
+            response = session.get(f"https://dailies.rstudio.com/api/v1/build/{build}/index.json")
+            exact = None if response.status_code == 404 else artifact(response)
+            if exact is not None and exact.version == version_override:
+                url = str(exact.download_url)
+            elif head is not None and (needle := _workbench_version_url_encoding(head.version)) in str(
+                head.download_url
+            ):
+                url = str(head.download_url).replace(needle, _workbench_version_url_encoding(version_override))
+            else:
+                raise VersionSubstitutionError(
+                    f"Cannot resolve pinned Workbench version {version_override!r}: {context}"
+                )
+
+        result = ReleaseChannelResult(version=version_override, download_url=HttpUrl(url), channel_latest=latest)
+        probe = session.head(url, allow_redirects=True)
+        if not probe.ok:
+            raise ArtifactNotAvailableError(
+                f"Workbench version {version_override!r} unavailable for {context}: HTTP {probe.status_code} at {url!r}"
+            )
+        return result
+
+
 # This map connects products to their respective release channels. Each release channel has a ReleaseChannelPath object
 # that defines one URL to fetch data from and a map of resolvers that can be used to extract a specified property
 # from the fetched data as it is expected to be formatted.
@@ -231,6 +287,8 @@ product_release_channel_url_map = {
         ),
     },
     ProductEnum.WORKBENCH: {
+        ReleaseChannelEnum.PREVIEW: WorkbenchBranchPath(),
+        ReleaseChannelEnum.DAILY: WorkbenchBranchPath(),
         ReleaseChannelEnum.RELEASE: ReleaseChannelPath(
             DOWNLOADS_JSON_URL,
             {
@@ -242,32 +300,10 @@ product_release_channel_url_map = {
                 ),
             },
         ),
-        ReleaseChannelEnum.PREVIEW: ReleaseChannelPath(
-            WORKBENCH_DAILY_URL,
-            {
-                "version": resolvers.StringMapPathResolver(
-                    ["products", "workbench", "platforms", "{download_json_os}-{arch_identifier}", "version"]
-                ),
-                "download_url": resolvers.StringMapPathResolver(
-                    ["products", "workbench", "platforms", "{download_json_os}-{arch_identifier}", "link"]
-                ),
-            },
-            version_url_encoding=lambda v: v.replace("+", "-"),
-        ),
-        ReleaseChannelEnum.DAILY: ReleaseChannelPath(
-            WORKBENCH_DAILY_URL,
-            {
-                "version": resolvers.StringMapPathResolver(
-                    ["products", "workbench", "platforms", "{download_json_os}-{arch_identifier}", "version"]
-                ),
-                "download_url": resolvers.StringMapPathResolver(
-                    ["products", "workbench", "platforms", "{download_json_os}-{arch_identifier}", "link"]
-                ),
-            },
-            version_url_encoding=lambda v: v.replace("+", "-"),
-        ),
     },
     ProductEnum.WORKBENCH_SESSION: {
+        ReleaseChannelEnum.PREVIEW: WorkbenchBranchPath(),
+        ReleaseChannelEnum.DAILY: WorkbenchBranchPath(),
         ReleaseChannelEnum.RELEASE: ReleaseChannelPath(
             DOWNLOADS_JSON_URL,
             {
@@ -278,30 +314,6 @@ product_release_channel_url_map = {
                     ["rstudio", "pro", "stable", "session", "installer", "{download_json_os}", "url"]
                 ),
             },
-        ),
-        ReleaseChannelEnum.PREVIEW: ReleaseChannelPath(
-            WORKBENCH_DAILY_URL,
-            {
-                "version": resolvers.StringMapPathResolver(
-                    ["products", "session", "platforms", "{download_json_os}-{arch_identifier}", "version"]
-                ),
-                "download_url": resolvers.StringMapPathResolver(
-                    ["products", "session", "platforms", "{download_json_os}-{arch_identifier}", "link"]
-                ),
-            },
-            version_url_encoding=lambda v: v.replace("+", "-"),
-        ),
-        ReleaseChannelEnum.DAILY: ReleaseChannelPath(
-            WORKBENCH_DAILY_URL,
-            {
-                "version": resolvers.StringMapPathResolver(
-                    ["products", "session", "platforms", "{download_json_os}-{arch_identifier}", "version"]
-                ),
-                "download_url": resolvers.StringMapPathResolver(
-                    ["products", "session", "platforms", "{download_json_os}-{arch_identifier}", "link"]
-                ),
-            },
-            version_url_encoding=lambda v: v.replace("+", "-"),
         ),
     },
 }
@@ -323,9 +335,9 @@ def _parse_download_json_os_identifier(_os: BuildOS, product: ProductEnum) -> st
         ):
             return "ubuntu64"
         elif _os.name.lower() == "ubuntu":
-            return _os.codename
+            return _os.codename or "multi"
         elif _os.name.lower() == "debian":
-            return debian_to_ubuntu_codename.get(_os.codename)
+            return debian_to_ubuntu_codename.get(_os.codename or "", "multi")
     elif _os.family == OSFamilyEnum.SUSE_LIKE:
         return "opensuse" + _os.version
     elif _os.family == OSFamilyEnum.REDHAT_LIKE:
@@ -374,6 +386,12 @@ def _make_resolver_metadata(_os: BuildOS, product: ProductEnum):
             connect_daily_os_name = "ubuntu" + str(int(_os.majorVersion) * 2)
         meta["connect_daily_os_name"] = connect_daily_os_name
 
+    if product in (ProductEnum.WORKBENCH, ProductEnum.WORKBENCH_SESSION):
+        # Keys used by the release index API build manifest.
+        dev_arch = "x86_64" if _os.family in (OSFamilyEnum.REDHAT_LIKE, OSFamilyEnum.SUSE_LIKE) else "amd64"
+        meta["workbench_product_key"] = "session" if product == ProductEnum.WORKBENCH_SESSION else "workbench"
+        meta["workbench_platform_key"] = f"{meta['download_json_os']}-{dev_arch}"
+
     return meta
 
 
@@ -383,6 +401,7 @@ def get_product_artifact_by_channel(
     os: BuildOS,
     version_override: str | None = None,
     release_branch: str = "latest",
+    platform: TargetPlatform = TargetPlatform.LINUX_AMD64,
 ) -> ReleaseChannelResult:
     """Fetches the version and download URL for a given product, release channel, and OS."""
     if product not in product_release_channel_url_map:
@@ -392,5 +411,7 @@ def get_product_artifact_by_channel(
 
     metadata = _make_resolver_metadata(os, product)
     metadata["release_branch"] = release_branch
+    if "workbench_platform_key" in metadata and platform == TargetPlatform.LINUX_ARM64:
+        metadata["workbench_platform_key"] = f"{metadata['download_json_os']}-arm64"
 
     return product_release_channel_url_map[product][channel].get(metadata, version_override)
